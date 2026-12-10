@@ -1,0 +1,1 @@
+UR5 visual meshes from the ROS-Industrial universal_robot package (ur_description), https://github.com/ros-industrial/universal_robot, licensed BSD as declared in ur_description/package.xml.

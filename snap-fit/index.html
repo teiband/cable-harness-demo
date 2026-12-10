@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bin Picking and Snap-Fit Cover Assembly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical proof-of-concept shown to colleagues
+   IDEA a simulation episode viewer: live scene, phase timeline, wrist-camera view and the step program that drives it
+   PICTURE the 3D cell (UR5, 2F-140, Zivid wrist camera, bin of covers, housing in a fixture)
+   COLOUR white ground, black ink, signal red for force, blue for the robot's perception, green for latched hooks
+   TYPE Archivo wide 800 for titles, Archivo for text
+   LAYOUT laptop: viewport left, readout column right, timeline under both, step table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#62666c,#a3a7ad);--rule:light-dark(#111111,#f1f1f1);--hair:light-dark(#dcdfe3,#2c2f33);--soft:light-dark(#f3f4f6,#17191c);--red:#e4002b;--blue:light-dark(#1f5fd6,#5b93ff);--green:light-dark(#0b8a46,#2fcf7c);--amber:light-dark(#b86e00,#ffb02e);--scene:light-dark(#e9ecef,#1b1e22)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+header{padding-block:22px 14px;border-bottom:4px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0}
+header p{margin:0;color:var(--mute);max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:18px 0}
+.view{position:relative;height:min(70vh,720px);min-height:380px;background:var(--scene);overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.phase{position:absolute;left:16px;top:14px;pointer-events:none;max-width:70%}
+.phase b{display:block;font-size:clamp(22px,2.6vw,34px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05}
+.phase span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.phase .num{font-size:15px;color:var(--red);font-weight:700}
+.tag{position:absolute;font-size:12px;font-weight:600;padding:2px 6px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-left:2px solid var(--ink);white-space:nowrap;pointer-events:none;transform:translate(8px,-50%)}
+.tag.ok{border-color:var(--green);color:var(--green)}
+.tag.no{border-color:var(--red)}
+.tag.est{border-color:var(--blue);color:var(--blue)}
+.camctl{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:7px 12px;min-height:38px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg)}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{border-top:2px solid var(--ink);padding-top:8px}
+.card h2{font-size:15px;font-weight:700;margin:0 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-variant-numeric:tabular-nums;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.big{font-size:28px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.big small{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0}
+.fig{position:relative;height:110px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#wcam{width:100%;aspect-ratio:58/47;display:block;background:#000}
+#hooks{width:100%;aspect-ratio:2/1;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.cand{width:100%;font-size:13px;border-collapse:collapse}
+.cand td{padding:2px 4px;border-bottom:1px solid var(--hair);cursor:default}
+.cand tr.best td{font-weight:700;color:var(--green)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;margin-top:10px}
+.under .fig{height:170px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}}
+.tl{padding-block:14px 6px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center}
+.bar{position:relative;display:flex;height:46px;cursor:pointer;user-select:none}
+.bar div{border-left:1.5px solid var(--bg);background:var(--soft);font-size:13px;font-weight:600;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}
+.bar div.cur{background:var(--ink);color:var(--bg)}
+.bar div small{display:block;font-weight:400;opacity:.75}
+.head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);pointer-events:none}
+.design{padding-block:30px 8px;border-top:4px solid var(--rule);margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.design h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0 0 8px}
+.design p{margin:0 0 10px;color:var(--mute);max-width:70ch}
+#sect{width:100%;aspect-ratio:16/10;display:block;background:var(--soft)}
+.steps{padding-block:22px 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.steps h2{font-size:22px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;margin:0 0 4px}
+.steps p{margin:0 0 12px;color:var(--mute);max-width:70ch}
+.scroll{overflow-x:auto}
+table.prog{border-collapse:collapse;width:100%;font-size:14px}
+.prog th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+.prog td{border-bottom:1px solid var(--hair);padding:6px 8px;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog tbody tr{cursor:pointer}
+.prog tbody tr:hover{background:var(--soft)}
+tr.cur td{background:color-mix(in srgb,var(--red) 12%,transparent)}
+tr.ph td{border-bottom:none;padding-top:14px;font-weight:700;cursor:default}
+tr.ph:hover{background:none}
+code{font-size:13px}
+textarea{width:100%;min-height:380px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--soft);border:1.5px solid var(--ink);padding:10px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#msg{font-size:13px;color:var(--mute)}
+#msg.err{color:var(--red)}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.steps,.design{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.view{height:62vh;min-height:320px}.tl{grid-template-columns:auto auto}.bar{grid-column:1/-1}.bar div small{display:none}.bar div{font-size:11px;padding:4px 3px}.prog th,.prog td{padding:5px 4px;font-size:13px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Bin picking and snap-fit cover assembly</h1>
+  <p>Simulated UR5 episode: a wrist-mounted 3D camera finds the best housing cover in a jumbled bin, the 2F-140 picks it top-down, snaps it onto the housing, then presses both ends until all six hooks latch.</p>
+</header>
+
+<div class="main">
+  <div>
+    <div class="view" id="view">
+      <canvas id="c" aria-label="3D view of the robot cell"></canvas>
+      <div class="phase"><span class="num" id="phNum">1 / 6</span><b id="phName">Look</b><span id="stName">Loading the scene</span><span id="ldMsg">Loading the UR5 and 2F-140 models…</span></div>
+      <div id="tags"></div>
+      <div id="err" hidden style="position:absolute;left:16px;right:16px;bottom:16px;background:#fff;color:#b00020;border:2px solid #e4002b;padding:10px 12px;font-size:14px;z-index:5;overflow-wrap:anywhere"></div>
+      <div class="camctl"><button id="autoCam" class="on" title="Camera follows the step program">Auto camera</button></div>
+    </div>
+    <div class="tl">
+      <button id="play" aria-label="Play or pause">Pause</button>
+      <select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <div class="bar" id="bar"><span class="head" id="head"></span></div>
+    </div>
+    <div class="under">
+    <div class="card">
+      <h2>Snap hooks</h2>
+      <div class="big" id="hookCount">0 <small>of 6 latched</small></div>
+      <canvas id="hooks" width="560" height="280" aria-label="Top view of the cover with the state of its six hooks"></canvas>
+      <div class="legend"><span><i style="background:var(--mute)"></i>free</span><span><i style="background:var(--amber)"></i>deflected, sliding</span><span><i style="background:var(--green)"></i>latched</span></div>
+      <p class="note" style="margin:4px 0 0">In 3D the lid bow is drawn 3× larger so it can be seen; a green ring marks each hook as it clicks into its window.</p>
+    </div>
+    <div class="card">
+      <h2>Force at the wrist</h2>
+      <div class="fig"><canvas id="force"></canvas></div>
+      <div class="legend"><span><i style="background:var(--red)"></i>Fz push</span><span><i style="background:var(--blue)"></i>Fx</span><span><i style="background:var(--amber)"></i>Fy</span><span><i style="background:var(--green)"></i>hook click</span></div>
+    </div>
+    </div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>What happens now</h2>
+      <div id="phText" style="min-height:6.6em"></div>
+    </div>
+    <div class="card">
+      <h2>Wrist camera view, Zivid 2+ M60</h2>
+      <canvas id="wcam" width="580" height="470"></canvas>
+      <div class="legend" style="margin-top:6px"><span><i style="background:linear-gradient(90deg,#440154,#21918c,#fde725)"></i>point cloud, low to high</span><span><i style="background:var(--blue)"></i>matched CAD pose</span></div>
+    </div>
+    <div class="card">
+      <h2>Grasp candidates</h2>
+      <table class="cand"><tbody id="candRows"><tr><td style="color:var(--mute)">Waiting for the capture</td></tr></tbody></table>
+      <dl class="kv" style="margin-top:6px"><dt>Pose error of the pick</dt><dd id="poseErr">–</dd><dt>Cover to housing, before touch</dt><dd id="offB">–</dd><dt>after the two touches</dt><dd id="offA" style="color:var(--green)">–</dd></dl>
+    </div>
+  </aside>
+</div>
+
+<section class="design">
+  <div>
+    <h2>Cover and housing are designed to mate</h2>
+    <p>Housing: 120 × 80 × 40 mm, 2.5 mm walls, six rectangular windows 3.5 mm below the rim. Cover: same 120 × 80 mm outline with a 10 mm skirt that sits flush on the rim, and six cantilever hooks under the lid that run down the inside of the housing wall. Each hook has a 2.8 mm lead-in ramp and a 1.2 mm latch that springs into its window; the latch face sits 0.2 mm below the window edge when seated, so the cover is pulled tight.</p>
+    <p>The four side hooks are slim (3.5 N to pass the rim). The two end hooks are stiffer (5 N) and need about 1 mm more travel, which a push at the middle of the lid cannot give: the lid bows instead. That is why the robot presses each end separately.</p>
+    <p>Grasp: the stock 2F-140 pads (27 × 65 mm) grip the long skirt walls at the middle. Their lower edge stays 1.5 mm above the skirt bottom, so it clears the housing rim when the cover is seated. Lying top up in the bin, a cover rests on its hook tips, which leaves the pads 10.5 mm above the bin floor.</p>
+  </div>
+  <div>
+    <canvas id="sect" width="960" height="600" aria-label="Section through a hook and the housing wall"></canvas>
+    <p class="note">Section through a side hook at the housing wall, to scale. Drag the timeline to see the hook ride down the inner wall and spring into the window.</p>
+  </div>
+</section>
+
+<section class="steps">
+  <div>
+    <h2>Step program</h2>
+    <p>The whole animation is compiled from this list. Waypoints are in mm relative to a named feature, in that feature's frame: <code>bin</code> (floor centre), <code>best</code> (grasp point of the chosen cover), <code>housing</code> (rim centre), <code>coverEndL</code>/<code>coverEndR</code> (lid surface above the end hooks). <code>what</code> says which point goes there: the TCP between the finger pads, the cover's skirt bottom, the bottom of the closed pads, or the camera's front glass. Guarded moves and presses run until the simulated contact. Click a row to jump to it.</p>
+    <div class="scroll"><table class="prog">
+      <thead><tr><th>#</th><th>Step</th><th class="hide-s">Action</th><th>Target</th><th>s</th></tr></thead>
+      <tbody id="stepRows"></tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Edit the program</h2>
+    <p>Change offsets, durations, forces or the camera shot per step, then apply. Actions: <code>move</code>, <code>rel</code>, <code>grip</code>, <code>capture</code>, <code>estimate</code>, <code>rank</code>, <code>guarded</code>, <code>press</code>, <code>hold</code>. Shots: <code>overview</code>, <code>camera</code>, <code>binTop</code>, <code>bin</code>, <code>grasp</code>, <code>medium</code>, <code>place</code>, <code>window</code>, <code>pressL</code>, <code>pressR</code>. <code>binSeed</code> sets how the covers were thrown into the bin.</p>
+    <textarea id="src" spellcheck="false" aria-label="Step program as JSON"></textarea>
+    <div class="row"><button id="apply">Apply</button><button id="rethrow">Throw a new bin</button><button id="reset">Reset</button><button id="coll">Check collisions</button><span id="msg"></span></div>
+  </div>
+</section>
+<p class="note" style="padding-bottom:28px">Robot models: UR5 visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-140 meshes and finger kinematics from ROS-Industrial robotiq (BSD, © 2013 ROS-Industrial), stock 2F-140 finger pads, no custom fingertips. Wrist camera: Zivid 2+ M60 modelled to its datasheet (169 × 124 × 56 mm, 1 kg, 30–110 cm working distance, 58 × 47 cm field of view at 60 cm); simplified shape, not the vendor's CAD. Housing, cover, bin and fixture are designed for this demo.</p>
+</div>
+
+<script>
+window.__stage="loading the 3D library";
+window.__report=function(where,e){var el=document.getElementById("err");if(!el)return;var m=(e&&(e.message||e))+"";if(el.dataset.n>3)return;el.dataset.n=(+el.dataset.n||0)+1;el.hidden=false;el.textContent+=(el.textContent?" | ":"")+"Error while "+where+": "+m;try{console.error(e)}catch(_){}};
+window.addEventListener("error",function(ev){window.__report(window.__stage,ev.error||ev.message);});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/STLLoader.js"></script>
+<script src="lib/ColladaLoader.js"></script>
+<script>
+(function(){
+if(!window.THREE||!THREE.OrbitControls){document.getElementById("stName").textContent="The 3D library did not load. Reload the page to try again.";return;}
+/* ================= THE STEP PROGRAM (edit here or in the page) =================
+   Units: mm, degrees, newtons and seconds. */
+const DEFAULT = {
+  binSeed: 30,
+  steps: [
+    {phase:"Look", name:"Wrist camera 50 cm above the bin", act:"move", what:"camera", ref:"bin", p:[0,0,500], yaw:0, dur:2.4, cam:"overview"},
+    {phase:"Look", name:"Structured-light capture", act:"capture", dur:1.8, cam:"camera"},
+    {phase:"Estimate", name:"Match the cover CAD model to the cloud", act:"estimate", dur:2.4, cam:"binTop"},
+    {phase:"Estimate", name:"Rank grasps, choose the best cover", act:"rank", dur:2.4},
+    {phase:"Grasp", name:"Open fingers to 100 mm", act:"grip", width:100, dur:0.6},
+    {phase:"Grasp", name:"Pre-grasp above the chosen cover", act:"move", ref:"best", p:[0,0,120], dur:2.0, cam:"bin"},
+    {phase:"Grasp", name:"Descend, pads beside the skirt", act:"move", ref:"best", p:[0,0,0], dur:1.5, cam:"grasp"},
+    {phase:"Grasp", name:"Close on the skirt, 80 mm", act:"grip", width:80, dur:0.8},
+    {phase:"Grasp", name:"Lift straight out of the bin", act:"move", ref:"best", p:[0,0,160], dur:1.4, cam:"bin"},
+    {phase:"Transfer", name:"Carry the cover above the housing, tilted 2° and 3°", act:"move", what:"cover", ref:"housing", p:[3,3,60], tilt:[2,-3], dur:2.6, cam:"medium"},
+    {phase:"Transfer", name:"Lower until the low corner's hooks dip below the rim", act:"move", what:"cover", ref:"housing", p:[3,3,9.5], tilt:[2,-3], dur:1.5, cam:"touch"},
+    {phase:"Snap-fit", name:"Slide −x until the end hook touches the wall", act:"guarded", until:"wallX", dir:[-1,0,0], max:5, dur:1.6},
+    {phase:"Snap-fit", name:"Hold, measure x", act:"hold", measure:"x", dur:0.6},
+    {phase:"Snap-fit", name:"Slide −y until the side hook touches the wall", act:"guarded", until:"wallY", dir:[0,-1,0], max:5, dur:1.6, cam:"touchY"},
+    {phase:"Snap-fit", name:"Hold, measure y", act:"hold", measure:"y", dur:0.6},
+    {phase:"Snap-fit", name:"Centre on the measured position, still tilted", act:"move", what:"cover", ref:"housing", p:[0,0,9.5], tilt:[2,-3], dur:1.0, cam:"place"},
+    {phase:"Snap-fit", name:"Level down, all hooks on their ramps", act:"move", what:"cover", ref:"housing", p:[0,0,7], dur:1.2},
+    {phase:"Snap-fit", name:"Push to 25 N, side hooks click", act:"press", until:"seated", maxN:25, dur:2.2, cam:"window"},
+    {phase:"Snap-fit", name:"Open fingers", act:"grip", width:100, dur:0.6, cam:"place"},
+    {phase:"Snap-fit", name:"Retract", act:"rel", p:[0,0,40], dur:0.8},
+    {phase:"Press ends", name:"Close fingers into a stamp", act:"grip", width:"closed", dur:0.7, cam:"medium"},
+    {phase:"Press ends", name:"Above the left end hook", act:"move", what:"tip", ref:"coverEndL", p:[0,0,8], dur:1.3, cam:"pressL"},
+    {phase:"Press ends", name:"Press left end to 30 N until it clicks", act:"press", until:"endL", maxN:30, dur:1.6},
+    {phase:"Press ends", name:"Lift off", act:"rel", p:[0,0,12], dur:0.6},
+    {phase:"Press ends", name:"Above the right end hook", act:"move", what:"tip", ref:"coverEndR", p:[0,0,8], dur:1.5, cam:"pressR"},
+    {phase:"Press ends", name:"Press right end to 30 N until it clicks", act:"press", until:"endR", maxN:30, dur:1.6},
+    {phase:"Press ends", name:"Retract", act:"rel", p:[0,0,150], dur:1.6, cam:"done"}
+  ]
+};
+const PHASE_TEXT = {
+  "Look":"The robot parks its wrist camera, a Zivid 2+ M60 structured-light 3D camera, 50 cm above the bin and takes one capture. The projected pattern gives a dense, metric point cloud of the jumbled covers in about 0.1 s.",
+  "Estimate":"The cover's CAD model is matched to the point cloud, then refined, giving each visible cover a 6D pose. Grasps are filtered: right side up, lying flat, nothing on top, and both fingers clear of neighbours and bin walls. The highest-scoring cover wins.",
+  "Grasp":"The gripper turns to the cover's yaw, opens to 100 mm and descends until the stock finger pads are beside the long skirt walls, their lower edge 1.5 mm above the skirt bottom. Closing to 80 mm centres the cover. It now hangs top up, hooks down, ready to assemble.",
+  "Transfer":"The cover is carried to the housing, turned to its orientation and tilted by 2° and 3°, so that the corner at −x/−y is lowest. It is lowered 3 mm off centre until the hooks of that corner dip below the rim, while the hooks on the high side stay above it.",
+  "Snap-fit":"Touch first: the tilted cover slides in −x until the low end hook presses on the inner end wall (about 1 N), then in −y until a side hook touches the long wall. The two contacts give the cover's true offset to the housing, including the in-hand error and the housing's play in its fixture. The robot centres the cover on the measured position, levels it so all six hooks sit on their ramps, and pushes up to 25 N: the hooks deflect inwards, slide down the inner wall and the four side hooks click into their windows. The stiffer end hooks are not latched yet; the lid bows up by about 1 mm at each end.",
+  "Press ends":"With the fingers closed, the two stock pads form a stamp; the robot presses straight above each end hook up to 30 N. The lid flattens, the hook springs into its window and the force drops a little at the click. All six hooks are latched."
+};
+/* Camera shots, mm in the frame of a named feature. */
+const SHOTS = {
+  overview:{ref:"cell", pos:[1150,-880,820], tgt:[-130,0,120]},
+  camera:{ref:"bin", pos:[640,-560,520], tgt:[-40,30,240]},
+  binTop:{ref:"bin", pos:[210,-330,520], tgt:[0,0,20]},
+  bin:{ref:"best", behindCam:[300,380], tgt:[0,0,40]},
+  grasp:{ref:"best", behindCam:[200,170], tgt:[0,0,12]},
+  medium:{ref:"housing", pos:[360,-360,300], tgt:[0,0,40]},
+  place:{ref:"housing", pos:[210,-230,110], tgt:[0,0,0]},
+  touch:{ref:"housing", pos:[-170,-190,110], tgt:[-40,-20,-4]},
+  touchY:{ref:"housing", pos:[-190,-170,100], tgt:[-30,-30,-4]},
+  window:{ref:"housing", pos:[95,-200,25], tgt:[22,-40,-6]},
+  pressL:{ref:"housing", pos:[-110,-230,120], tgt:[-40,0,0]},
+  pressR:{ref:"housing", pos:[200,-230,120], tgt:[40,0,0]},
+  done:{ref:"housing", pos:[260,-300,230], tgt:[0,0,0]}
+};
+
+/* ================= GEOMETRY (mm unless *MM) ================= */
+const MM=0.001, PI=Math.PI, DEG=PI/180;
+const BIN={c:[0.40,-0.25], inX:400, inY:300, h:120, wall:5, floor:5};          // blue tote on the table
+const FLOOR_Z=BIN.floor*MM;
+const HOUS={c:[0.40,0.26], yaw:0, L:120, W:80, H:40, t:2.5, base:0.012};       // housing in a fixture plate 12 mm high
+const RIM_Z=HOUS.base+HOUS.H*MM;
+const COV={L:120,W:80,H:10,lid:2.5,t:2.5};                                    // cover: origin = skirt bottom centre
+const GRASPZ=9;                                                               // TCP sits 1 mm below the lid surface; the stock pads end 7.5 mm lower
+const HK={len:16.5, th:1.6, wid:8, nose:1.2, noseH:2.8, tip:-9, latch:-6.2, ramp:9};   // hook (z relative to the skirt bottom)
+const HOOKS=[{x:-30,y:-37.4,n:[0,-1]},{x:30,y:-37.4,n:[0,-1]},{x:-30,y:37.4,n:[0,1]},{x:30,y:37.4,n:[0,1]},{x:-57.4,y:0,n:[-1,0],end:true},{x:57.4,y:0,n:[1,0],end:true}];
+const L0=1.0;                                                                 // lid bow at the ends after the middle push
+const W_OPEN0=100;
+const CAMF={y:0.100, z:0.040, sx:0.169, sy:0.056, sz:0.124};                   // Zivid 2+ M60 body in the flange frame
+const CAM_FRONT=CAMF.z+CAMF.sz/2;                                             // front glass, 102 mm along the tool axis
+const FOVX=Math.atan(0.29/0.60), FOVY=Math.atan(0.235/0.60);                  // 58 x 47 cm at 60 cm
+let TCPLEN=0.264, W_CLOSED=2;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mj=a=>a*a*a*(10-15*a+6*a*a);
+const nearestPi=(a,ref)=>a+PI*Math.round((ref-a)/PI);
+const tiltQ=tl=>new THREE.Quaternion().setFromEuler(new THREE.Euler((tl?+tl[0]:0)*DEG,(tl?+tl[1]:0)*DEG,0,'XYZ'));   // tilt about the housing x and y axes, degrees
+const dirs=(psi,tl)=>{const D={X:V(Math.cos(psi),Math.sin(psi),0),Y:V(Math.sin(psi),-Math.cos(psi),0),Z:V(0,0,-1)};if(tl&&(+tl[0]||+tl[1])){const q=tiltQ(tl);D.X.applyQuaternion(q);D.Y.applyQuaternion(q);D.Z.applyQuaternion(q);}return D;};
+const HERR=[0.30,-0.25];                                                      // the housing sits 0.3 / -0.25 mm off nominal in its fixture: unknown to the robot
+const HC=[HOUS.c[0]+HERR[0]*MM,HOUS.c[1]+HERR[1]*MM];
+const TOUCH_N=1.0;                                                            // a guarded slide stops at about 1 N of hook contact
+
+let prog=JSON.parse(JSON.stringify(DEFAULT)), comp=null, bin=null;
+
+/* ================= BIN: covers thrown in, seeded ================= */
+function rng(seed){let s=(seed*7919+13)%2147483647||1;return ()=>(s=s*16807%2147483647)/2147483647;}
+function rectPts(x,y,yaw,hx,hy){const c=Math.cos(yaw),s=Math.sin(yaw);return [[-hx,-hy],[hx,-hy],[hx,hy],[-hx,hy]].map(([a,b])=>[x+a*c-b*s,y+a*s+b*c]);}
+function satOverlap(A,B){for(const P of [A,B])for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4],nx=q[1]-p[1],ny=p[0]-q[0];let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;A.forEach(v=>{const d=v[0]*nx+v[1]*ny;a0=Math.min(a0,d);a1=Math.max(a1,d);});B.forEach(v=>{const d=v[0]*nx+v[1]*ny;b0=Math.min(b0,d);b1=Math.max(b1,d);});if(a1<b0||b1<a0)return false;}return true;}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function rectDist(A,B){if(satOverlap(A,B))return 0;let d=1e9;for(const [P,Q] of [[A,B],[B,A]])P.forEach(p=>{for(let i=0;i<4;i++)d=Math.min(d,segDist(p,Q[i],Q[(i+1)%4]));});return d;}
+function throwBin(seed){
+  const r=rng(seed),out=[],hx=BIN.inX/2,hy=BIN.inY/2;
+  const inside=P=>P.every(([a,b])=>Math.abs(a)<hx-2&&Math.abs(b)<hy-2);
+  for(let k=0,tries=0;k<7&&tries<1500;tries++){const x=(r()-.5)*(BIN.inX-80),y=(r()-.5)*(BIN.inY-80),yaw=r()*PI;const P=rectPts(x,y,yaw,61,41);
+    if(!inside(P)||out.some(o=>satOverlap(P,rectPts(o.x,o.y,o.yaw,62,42))))continue;out.push({x,y,yaw,up:r()<0.6,layer:0,tilt:0,ax:0});k++;}
+  const n0=out.length;
+  for(let k=0,tries=0;k<1+(r()<0.35?1:0)&&tries<600;tries++){const b=out[Math.floor(r()*n0)],x=b.x+(r()-.5)*60,y=b.y+(r()-.5)*50,yaw=r()*PI;const P=rectPts(x,y,yaw,61,41);
+    if(!inside(P)||out.some(o=>o.layer===1&&satOverlap(P,rectPts(o.x,o.y,o.yaw,62,42))))continue;out.push({x,y,yaw,up:r()<0.5,layer:1,tilt:4+r()*6,ax:r()*2*PI});k++;}
+  /* world poses */
+  out.forEach((o,i)=>{o.i=i+1;const q=new THREE.Quaternion().setFromAxisAngle(V(0,0,1),o.yaw);
+    if(o.layer){q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(Math.cos(o.ax),Math.sin(o.ax),0),o.tilt*DEG));}
+    if(!o.up)q.multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),PI));
+    let minZ=1e9;[-60,60].forEach(a=>[-40,40].forEach(b=>[HK.tip,COV.H].forEach(c=>{minZ=Math.min(minZ,V(a,b,c).applyQuaternion(q).z);})));
+    const support=o.layer?19:0;
+    o.q=q;o.pos=V(BIN.c[0]+o.x*MM,BIN.c[1]+o.y*MM,FLOOR_Z+(support-minZ)*MM);
+    o.foot=rectPts(o.x,o.y,o.yaw,60,40);});
+  return out;
+}
+
+/* ================= COMPILER: steps -> timed segments ================= */
+function refFrame(name){
+  if(name==="bin")return {o:V(BIN.c[0],BIN.c[1],FLOOR_Z),yaw:0};
+  if(name==="cell")return {o:V(0.41,0.0,0),yaw:0};
+  if(name==="housing")return {o:V(HOUS.c[0],HOUS.c[1],RIM_Z),yaw:HOUS.yaw};
+  if(name==="coverEndL"||name==="coverEndR"){const s=name==="coverEndL"?-1:1,c=Math.cos(HOUS.yaw),n=Math.sin(HOUS.yaw);return {o:V(HOUS.c[0]+s*48*MM*c,HOUS.c[1]+s*48*MM*n,RIM_Z+COV.H*MM),yaw:HOUS.yaw};}
+  if(name==="best"){const b=bin&&bin.best;if(!b)return null;return {o:b.est.pos.clone().add(V(0,0,GRASPZ*MM)),yaw:b.est.yaw};}
+  return null;
+}
+function compile(P){
+  const segs=[];let tilt=[0,0],eEst=[0,0],eArr=null,t=0,w=W_OPEN0,psi=0,attached=false,attachT=1e9,detachT=1e9,capture=null,est=null,rank=null,yawOff=0;const presses=[],contacts=[];
+  const camTcp=(c,ps)=>{const D=dirs(ps);return c.clone().addScaledVector(D.Y,-CAMF.y).add(V(0,0,-(TCPLEN-CAM_FRONT)));};
+  let tcp=camTcp(V(BIN.c[0],BIN.c[1],FLOOR_Z+0.5),0);
+  const errs=[];
+  P.steps.forEach((s,i)=>{
+    const from=tcp.clone(),psi0=psi,tilt0=tilt.slice();let tilt1=tilt.slice(),to=from.clone(),psi1=psi,w0=w,w1=w,dur=Math.max(0.05,+s.dur||1),ease="mj",kind=null;
+    if(s.act==="move"){const F=refFrame(s.ref||"bin");
+      if(!F){errs.push(`step ${i+1}: no reference "${s.ref}"${s.ref==="best"?" (no graspable cover in this bin)":""}`);}
+      else{const p=(s.p||[0,0,0]).map(Number),c=Math.cos(F.yaw),n=Math.sin(F.yaw);
+        const pos=F.o.clone().add(V((p[0]*c-p[1]*n)*MM,(p[0]*n+p[1]*c)*MM,p[2]*MM));
+        psi1=s.yaw!=null?(+s.yaw)*DEG:(s.ref==="bin"?psi0:nearestPi(F.yaw+PI/2,psi0));
+        const what=s.what||"tcp";tilt1=Array.isArray(s.tilt)?s.tilt.map(Number):[0,0];
+        if(what==="camera")to=camTcp(pos,psi1);
+        else if(what==="cover"){const q=coverQ(psi1+yawOff,tilt1);to=pos.add(V(0,0,GRASPZ*MM).applyQuaternion(q)).sub(V(eEst[0]*MM,eEst[1]*MM,0));}
+        else if(what==="tip")to=pos.add(V(0,0,tipDrop(w)));
+        else to=pos;}}
+    else if(s.act==="rel")to=from.clone().add(V(...(s.p||[0,0,0]).map(v=>v*MM)));
+    else if(s.act==="grip"){w1=s.width==="closed"?W_CLOSED:clamp(+s.width||W_OPEN0,W_CLOSED,W_OPEN0+30);
+      const b=bin&&bin.best;
+      if(!attached&&b&&w1<=COV.W+0.5&&from.distanceTo(refFrame("best").o)<0.003){attached=true;attachT=t+dur*0.75;yawOff=Math.atan2(Math.sin(b.est.yaw-psi0),Math.cos(b.est.yaw-psi0));/* keep the cover heading: no 180 deg jump at the grasp */}
+      else if(attached&&w1>COV.W+0.5){attached=false;detachT=t+dur*0.2;}}
+    else if(s.act==="capture"){const D=dirs(psi0);capture={t0:t,t1:t+dur,pos:from.clone().addScaledVector(D.Y,CAMF.y).add(V(0,0,TCPLEN-CAM_FRONT)),psi:psi0};}
+    else if(s.act==="estimate")est={t0:t,t1:t+dur};
+    else if(s.act==="rank")rank={t0:t,t1:t+dur};
+    else if(s.act==="guarded"&&(s.until==="wallX"||s.until==="wallY")){ease="guard";
+      /* slide the tilted cover until the hook nose below the rim presses on the inner wall with about 1 N */
+      const ax=s.until==="wallX"?0:1,dir=V(...(s.dir||(ax?[0,-1,0]:[-1,0,0])).map(Number)).normalize(),mx=+s.max||5;let tr=mx,hit=-1;
+      if(attached)for(let x=0;x<=mx;x+=0.02){const pc=from.clone().addScaledVector(dir,x*MM),cp=coverPose(pc,psi0,tilt0,yawOff);const G=hookGeom(cp.pos,cp.q,null);
+        const k=G.findIndex((g,i)=>g.ax===ax&&g.inter*(HOOKS[i].end?4.2:3.0)>=TOUCH_N);if(k>=0){tr=x;hit=k;break;}}
+      to=from.clone().addScaledVector(dir,tr*MM);if(hit>=0)contacts.push({t:t+dur*0.93,hook:hit,ax});}
+    else if(s.act==="hold"&&s.measure){const ax=s.measure==="y"?1:0,c=contacts.filter(x=>x.ax===ax).pop();
+      if(attached&&c){const cp=coverPose(from,psi0,tilt0,yawOff),q=coverQ(psi0+yawOff,tilt0),bel=from.clone().add(V(0,0,-GRASPZ*MM).applyQuaternion(q));
+        const e=[(cp.pos.x-bel.x)/MM-HERR[0],(cp.pos.y-bel.y)/MM-HERR[1]];if(!eArr)eArr=e.slice();
+        const r=rng(bin.seed*13+ax);eEst=eEst.slice();eEst[ax]=e[ax]+(r()-0.5)*0.06;c.measT=t+dur*0.5;}}
+    else if(s.act==="guarded"){const dc=(from.z-GRASPZ*MM-RIM_Z)/MM;let tr=dc-HK.ramp;const hit=attached&&tr>=0&&tr<=(+s.max||6);if(!hit)tr=+s.max||6;to=from.clone().add(V(0,0,-tr*MM));ease="guard";if(hit)contacts.push(t+dur);}
+    else if(s.act==="press"){ease="press";
+      if(s.until==="seated"){const dc=(from.z-GRASPZ*MM-RIM_Z)/MM;to=from.clone().add(V(0,0,-Math.max(0,dc)*MM));kind="center";}
+      else{const side=s.until==="endL"?0:1,tipZ=from.z-tipDrop(w);to=from.clone().add(V(0,0,-(tipZ-(RIM_Z+COV.H*MM))));kind=side?"R":"L";presses.push({side,t0:t,t1:t+dur,maxN:+s.maxN||30});}}
+    segs.push({i,s,t0:t,t1:t+dur,from,to,psi0,psi1,tilt0,tilt1,w0,w1,ease,kind,maxN:+s.maxN||25,eEst:eEst.slice()});
+    tcp=to;psi=psi1;tilt=tilt1;w=w1;t+=dur;});
+  const res={segs,T:t,attachT,detachT,capture,est,rank,presses,contacts,yawOff,errs,eArr,eEst};
+  res.phases=[];segs.forEach(g=>{const L=res.phases[res.phases.length-1];if(L&&L.name===g.s.phase)L.t1=g.t1;else res.phases.push({name:g.s.phase,t0:g.t0,t1:g.t1});});
+  res.cams=[];segs.forEach(g=>{if(g.s.cam&&SHOTS[g.s.cam])res.cams.push({t0:g.t0,t1:g.t0+Math.min(1.6,g.t1-g.t0+0.4),shot:g.s.cam});});
+  return res;
+}
+function segAt(t){const S=comp.segs;for(const g of S)if(t<g.t1)return g;return S[S.length-1];}
+function easeOf(g,a){if(g.ease==="guard")return a<0.15?mj(a/0.15)*0.075:a<0.85?0.075+(a-0.15)*1.214:0.925+0.075*mj((a-0.85)/0.15);
+  if(g.ease==="press")return a<0.8?(a<0.1?mj(a/0.1)*0.05:0.05+0.95*(1-Math.pow(1-(a-0.1)/0.7,1.6))):1;return mj(a);}
+function tcpAt(t){const g=segAt(t),r=clamp((t-g.t0)/(g.t1-g.t0),0,1),a=easeOf(g,r),m=mj(r);
+  return {p:g.from.clone().lerp(g.to,a),psi:g.psi0+(g.psi1-g.psi0)*m,tilt:[0,1].map(k=>g.tilt0[k]+(g.tilt1[k]-g.tilt0[k])*m),w:g.w0+(g.w1-g.w0)*m,g};}
+const coverQ=(yaw,tl)=>tiltQ(tl).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),yaw));
+function coverPose(tcp,psi,tl,yo){const q=coverQ(psi+yo,tl);return {q,pos:tcp.clone().add(V((bin?bin.inHand:0)*MM,0,-GRASPZ*MM).applyQuaternion(q))};}
+/* hook geometry against the housing walls, in mm in the housing frame (true housing position) */
+function hookGeom(pos,q,L){const cy=Math.cos(-HOUS.yaw),sy=Math.sin(-HOUS.yaw);
+  const toH=v=>{const x=v.x-HC[0],y=v.y-HC[1];return V((x*cy-y*sy)/MM,(x*sy+y*cy)/MM,(v.z-RIM_Z)/MM);};
+  return HOOKS.map(h=>{const lift=L?liftAt(L,h.x):0;
+    const tip=toH(V(h.x*MM,h.y*MM,HK.tip*MM).applyQuaternion(q).add(pos)),top=toH(V(h.x*MM,h.y*MM,HK.latch*MM).applyQuaternion(q).add(pos));
+    const n=V(h.n[0],h.n[1],0).applyQuaternion(q),nh=V(n.x*cy-n.y*sy,n.x*sy+n.y*cy,0);
+    const d=tip.z-HK.tip+lift,ax=Math.abs(nh.x)>Math.abs(nh.y)?0:1,sg=Math.sign(ax?nh.y:nh.x),wall=ax?(HOUS.W/2-HOUS.t):(HOUS.L/2-HOUS.t);
+    const g=wall-sg*(ax?top.y:top.x);                           // gap from the arm's outer face to the inner wall
+    const zt=Math.min(d+HK.latch,0),zb=Math.max(d+HK.tip,-6);    // part of the nose that is level with the wall above the window
+    const inter=zt>zb?0.2+(zt-(d+HK.tip))/HK.noseH*(HK.nose-0.2)-g:-9;
+    return {d,g,inter,ax,sg,nh};});}
+
+/* active cover (the chosen one) */
+function coverAt(t){const b=bin.best;if(!b)return null;
+  if(t<comp.attachT)return {pos:b.pos,yaw:b.yaw,q:b.q,att:false};
+  const st=tcpAt(Math.min(t,comp.detachT)),cp=coverPose(st.p,st.psi,st.tilt,comp.yawOff);return {pos:cp.pos,yaw:st.psi+comp.yawOff,q:cp.q,att:t<comp.detachT};}
+function hookState(t){const cs=coverAt(t);const res={d:[],defl:[],snap:[],aligned:false,dc:99,L:[0,0],cs};if(!cs)return res;
+  const al=Math.hypot(cs.pos.x-HC[0],cs.pos.y-HC[1])<0.006&&Math.abs(nearestPi(cs.yaw-HOUS.yaw,0))<2*DEG&&cs.pos.z<RIM_Z+0.03;
+  res.aligned=al;if(!al){HOOKS.forEach(()=>{res.d.push(99);res.defl.push(0);res.snap.push(false);});return res;}
+  const dc=(cs.pos.z-RIM_Z)/MM;res.dc=dc;
+  const Lc=L0*clamp((6.2-dc)/6.0,0,1);const L=[Lc,Lc];
+  const flip=Math.cos(cs.yaw-HOUS.yaw)<0;res.flip=flip;   // the cover can sit turned by 180°: housing left is then the cover's +x end
+  comp.presses.forEach(pr=>{if(t<pr.t0)return;const tp=tcpAt(Math.min(t,pr.t1)),tipZ=tp.p.z-tipDrop(tp.w);const lim=Math.max(0,(tipZ-(RIM_Z+COV.H*MM))/MM/(18/27.5));const cs_=flip?1-pr.side:pr.side;L[cs_]=Math.min(L[cs_],lim);});
+  res.L=L;
+  res.geo=hookGeom(cs.pos,cs.q,L);
+  res.geo.forEach(k=>{const snap=k.d<=0.2&&k.g>-0.4&&k.g<0.6;res.d.push(k.d);res.snap.push(snap);res.defl.push(snap?0:clamp(k.inter,0,HK.nose));});
+  return res;}
+const BOW_VIS=3;   // the 1 mm lid bow is drawn 3x larger so it can be seen
+const liftAt=(L,x)=>L[x<0?0:1]*clamp((Math.abs(x)-30)/27.5,0,1);
+function hookF(h,d,defl){if(defl!=null&&defl<=0.01)return 0;if(d>=HK.ramp||d<=0.2)return 0;if(d>HK.ramp-HK.noseH)return (h.end?5:3.5)*(defl!=null?defl/HK.nose:(HK.ramp-d)/HK.noseH);return h.end?2:1;}
+/* lateral reaction of the deflected hooks on the cover, N in the housing frame */
+function latAt(t){const hs=hookState(t),F=[0,0];if(!hs.aligned||!hs.cs.att||!hs.geo)return F;hs.geo.forEach((k,i)=>{const f=(HOOKS[i].end?4.2:3.0)*hs.defl[i];F[0]-=f*k.nh.x;F[1]-=f*k.nh.y;});return [F[0]+0.04*Math.sin(t*31),F[1]+0.04*Math.cos(t*27)];}
+function forceAt(t){let F=0;const g=segAt(t),hs=hookState(t),r=clamp((t-g.t0)/(g.t1-g.t0),0,1);
+  if(hs.aligned){
+    if(hs.cs.att){HOOKS.forEach((h,i)=>F+=hookF(h,hs.d[i],hs.defl[i]));
+      if(g.kind==="center"&&r>0.8)F+=(g.maxN-F)*mj((r-0.8)/0.2);else if(g.kind!=="center"&&hs.dc<=0.05){const pc=comp.segs.find(x=>x.kind==="center");F=pc?pc.maxN:25;}}
+    else if(t>=comp.detachT&&t<comp.detachT+0.3){const pc=comp.segs.find(x=>x.kind==="center");F=(pc?pc.maxN:25)*(1-mj((t-comp.detachT)/0.3));}
+    comp.presses.forEach(pr=>{if(t<pr.t0||t>pr.t1+0.35)return;const sd=hs.flip?1-pr.side:pr.side,tp=tcpAt(t),tipZ=tp.p.z-tipDrop(tp.w),L=hs.L[sd],top=RIM_Z+COV.H*MM+L0*(18/27.5)*MM;
+      const h=HOOKS[sd?5:4];
+      if(t<=pr.t1){if(tipZ<=top+0.00002){F+=10*(1-L/L0)+hookF(h,hs.d[sd?5:4]);const rr=(t-pr.t0)/(pr.t1-pr.t0);if(rr>0.8)F+=(pr.maxN-F)*mj((rr-0.8)/0.2);}}
+      else F+=pr.maxN*(1-mj((t-pr.t1)/0.35));});}
+  return F+0.15*Math.sin(t*37)+0.1*Math.cos(t*23);}
+
+/* ================= UR5 KINEMATICS ================= */
+const D=[0.089159,0,0,0.10915,0.09465,0.0823],A=[0,-0.425,-0.39225,0,0,0],AL=[PI/2,0,0,PI/2,-PI/2,0];
+function dh(t,d,a,al){const ct=Math.cos(t),st=Math.sin(t),ca=Math.cos(al),sa=Math.sin(al);return new THREE.Matrix4().set(ct,-st*ca,st*sa,a*ct,st,ct*ca,-ct*sa,a*st,0,sa,ca,d,0,0,0,1);}
+function fk(q){const T=[new THREE.Matrix4()];for(let i=0;i<6;i++)T.push(T[i].clone().multiply(dh(q[i],D[i],A[i],AL[i])));return T;}
+const col=(m,c)=>{const e=m.elements;return V(e[c*4],e[c*4+1],e[c*4+2]);};
+function solve6(M,b){const n=6;M=M.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];for(let k=i+1;k<n;k++){const f=M[k][i]/M[i][i];for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i];}return x;}
+function ikErr(p,psi,q,tl){const T=fk(q),D2=dirs(psi,tl);const x6=col(T[6],0),y6=col(T[6],1),z6=col(T[6],2);const pt=col(T[6],3).addScaledVector(z6,TCPLEN);
+  const ep=p.clone().sub(pt),eo=x6.clone().cross(D2.X).add(y6.clone().cross(D2.Y)).add(z6.clone().cross(D2.Z)).multiplyScalar(.5);return {T,pt,e:[ep.x,ep.y,ep.z,eo.x,eo.y,eo.z]};}
+function ik(p,psi,q,iters,tl){q=q.slice();for(let it=0;it<iters;it++){const {T,pt,e}=ikErr(p,psi,q,tl);if(Math.hypot(...e)<1e-8)break;
+  const J=[];for(let i=0;i<6;i++){const z=col(T[i],2),o=col(T[i],3),v=z.clone().cross(pt.clone().sub(o));J.push([v.x,v.y,v.z,z.x,z.y,z.z]);}
+  const JJ=[0,1,2,3,4,5].map(r=>[0,1,2,3,4,5].map(c=>{let s=0;for(let i=0;i<6;i++)s+=J[i][r]*J[i][c];return s+(r===c?1e-5:0);}));const y=solve6(JJ,e);const dq=[0,1,2,3,4,5].map(i=>{let s=0;for(let r=0;r<6;r++)s+=J[i][r]*y[r];return s;});const m=Math.max(...dq.map(Math.abs)),k=m>0.25?0.25/m:1;for(let i=0;i<6;i++)q[i]+=dq[i]*k;}return q;}
+let seeds=[],ikMax=0;
+const Q0=[2.62,-1.35,1.25,-1.47,-1.571,-1.10];
+function buildSeeds(){seeds=[];ikMax=0;let q=Q0.slice();for(let t=0;t<=comp.T+1e-6;t+=0.1){const s=tcpAt(t);q=ik(s.p,s.psi,q,40,s.tilt);seeds.push(q);const e=ikErr(s.p,s.psi,q,s.tilt).e;ikMax=Math.max(ikMax,Math.hypot(e[0],e[1],e[2]));}}
+
+/* ================= SCENE ================= */
+window.__stage='starting WebGL';
+const view=document.getElementById('view'),canvas=document.getElementById('c');
+const LOW=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();__report('drawing','the graphics context was lost (the phone may be short on GPU memory). Reload to retry.');});
+let glErr="";
+function glProbe(){try{const c=document.createElement('canvas');return c.getContext('webgl2')?'webgl2':c.getContext('webgl')?'webgl':'none';}catch(e){return 'error: '+e.message;}}
+function makeR(o){const tries=[o,Object.assign({},o,{antialias:false,preserveDrawingBuffer:false}),Object.assign({},o,{antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false})];
+  for(const opt of tries){try{return new THREE.WebGLRenderer(opt);}catch(e){glErr=e.message||'WebGL unavailable';}}
+  if(o.canvas===canvas)showVideoFallback();
+  return {setPixelRatio(){},setSize(){},render(){},shadowMap:{},domElement:o.canvas,stub:true};}
+function showVideoFallback(){const v=document.createElement('video');Object.assign(v,{src:'episode.mp4',controls:true,muted:true,loop:true,autoplay:true,playsInline:true});
+  v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4';view.appendChild(v);
+  const n=document.createElement('div');n.style.cssText='position:absolute;left:12px;right:12px;top:12px;z-index:6;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:14px;border-left:3px solid var(--red)';
+  n.textContent='This browser did not give the page a WebGL context ('+glProbe()+'), so the recorded episode plays instead. The step table and readouts below still work. In Firefox, turn on hardware acceleration in Settings, then reload.';view.appendChild(n);
+  view.querySelector('.camctl').hidden=true;view.querySelector('.phase').hidden=true;document.getElementById('tags').hidden=true;}
+const renderer=makeR({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(LOW?1.5:2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.004,20);cam.up.set(0,0,1);
+const controls=new THREE.OrbitControls(cam,canvas);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6d727a,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(1.2,-0.5,1.8);sun.target.position.set(0.35,0,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
+Object.assign(sun.shadow.camera,{left:-0.75,right:0.75,top:0.75,bottom:-0.75,near:0.5,far:4});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.0006;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.5);fill.position.set(-0.6,0.9,0.7);scene.add(fill);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.55,metalness:0.05},o));
+const mat={table:M(0xaeb3b9,{roughness:.9}),alu:M(0xbcc2c8,{metalness:.55,roughness:.38}),aluDark:M(0x8d949b,{metalness:.5,roughness:.45}),anod:M(0x26282b,{roughness:.6,metalness:.2}),
+  ur:M(0xd6dadf,{roughness:.42}),urCap:M(0x5f93c9,{roughness:.4}),urDark:M(0x3b3f45,{roughness:.6}),
+  bin:M(0x2f62a3,{roughness:.62}),housing:M(0x3a3e44,{roughness:.5}),cover:M(0xc9cbc7,{roughness:.48}),pcbG:M(0x1d6a3b,{roughness:.5}),
+  zivid:M(0x2a2c2f,{roughness:.5,metalness:.25}),zividFace:M(0x0d0e10,{roughness:.15,metalness:.4}),lens:M(0x0a0c12,{roughness:.05,metalness:.8}),zividRing:M(0xb9bec4,{metalness:.7,roughness:.3})};
+function box(sx,sy,sz,m,x,y,z,parent,obst){const g=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);g.position.set(x,y,z);g.castShadow=g.receiveShadow=true;if(obst)g.userData.obst=obst;(parent||scene).add(g);return g;}
+const UNITCYL=new THREE.CylinderGeometry(1,1,1,40);
+function cylZ(r,z0,z1,m,x,y,parent,seg,obst){const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z1-z0,seg||32),m);g.rotation.x=PI/2;g.position.set(x,y,(z0+z1)/2);g.castShadow=g.receiveShadow=true;if(obst)g.userData.obst=obst;(parent||scene).add(g);return g;}
+function cylAB(r,a,b,m,parent){const g=new THREE.Mesh(UNITCYL,m);const d=b.clone().sub(a),L=d.length();g.position.copy(a).add(b).multiplyScalar(.5);g.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.scale.set(r,L,r);g.castShadow=true;(parent||scene).add(g);return g;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
+
+window.__stage='building the cell';
+box(1.9,1.5,0.04,mat.table,0.3,0,-0.02,null,'table').castShadow=false;
+/* tote: 340 x 260 x 110 mm outside, 5 mm walls */
+{const B=new THREE.Group();B.position.set(BIN.c[0],BIN.c[1],0);scene.add(B);const ox=(BIN.inX+2*BIN.wall)*MM,oy=(BIN.inY+2*BIN.wall)*MM,h=BIN.h*MM,w=BIN.wall*MM;
+  box(ox,oy,BIN.floor*MM,mat.bin,0,0,BIN.floor*MM/2,B,'bin');
+  [-1,1].forEach(s=>{box(ox,w,h,mat.bin,0,s*(oy-w)/2,h/2,B,'bin');box(w,oy-2*w,h,mat.bin,s*(ox-w)/2,0,h/2,B,'bin');
+    box(ox+0.012,0.006,0.004,mat.bin,0,s*(oy/2+0.003),h-0.002,B,'bin');box(0.006,oy,0.004,mat.bin,s*(ox/2+0.003),0,h-0.002,B,'bin');
+    [-0.1,0,0.1].forEach(x=>box(0.012,0.004,h-0.02,mat.bin,x,s*(oy/2+0.002),h/2-0.006,B,'bin'));});}
+/* fixture plate with corner stops */
+{const F=new THREE.Group();F.position.set(HOUS.c[0],HOUS.c[1],0);F.rotation.z=HOUS.yaw;scene.add(F);
+  box(0.2,0.14,HOUS.base,mat.alu,0,0,HOUS.base/2,F,'fixture');
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{box(0.008,0.03,0.012,mat.anod,sx*(0.064),sy*(0.028),HOUS.base+0.006,F,'fixture');box(0.03,0.008,0.012,mat.anod,sx*(0.048),sy*(0.044),HOUS.base+0.006,F,'fixture');});
+  [[-0.088,-0.058],[0.088,0.058],[-0.088,0.058],[0.088,-0.058]].forEach(([x,y])=>cylZ(0.004,HOUS.base,HOUS.base+0.002,mat.aluDark,x,y,F,16));}
+/* housing: open box with six windows, bosses, PCB inside */
+const HG=new THREE.Group();HG.position.set(HC[0],HC[1],HOUS.base);HG.rotation.z=HOUS.yaw;scene.add(HG);
+{const L=HOUS.L,W=HOUS.W,H=HOUS.H,t=HOUS.t,hb=(sx,sy,sz,x,y,z,m)=>box(sx*MM,sy*MM,sz*MM,m||mat.housing,x*MM,y*MM,z*MM,HG,'housing');
+  const wz0=H+HK.ramp-HK.ramp-9.5,wz1=H-6;   // window z: 30.5..34
+  hb(L,W,t,0,0,t/2);
+  [-1,1].forEach(s=>{const y=s*(W/2-t/2);hb(L,t,wz0,0,y,wz0/2);hb(L,t,H-wz1,0,y,(wz1+H)/2);
+    [[-60,-34.5],[-25.5,25.5],[34.5,60]].forEach(([a,b])=>hb(b-a,t,wz1-wz0,(a+b)/2,y,(wz0+wz1)/2));
+    const x=s*(L/2-t/2);hb(t,W-2*t,wz0,x,0,wz0/2);hb(t,W-2*t,H-wz1,x,0,(wz1+H)/2);
+    [[-37.5,-4.5],[4.5,37.5]].forEach(([a,b])=>hb(t,b-a,wz1-wz0,x,(a+b)/2,(wz0+wz1)/2));});
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{cylZ(4.5*MM,t*MM,34*MM,mat.housing,sx*51*MM,sy*31*MM,HG,24,'housing');cylZ(1.4*MM,34*MM,34.05*MM,M(0x111111),sx*51*MM,sy*31*MM,HG,16);});
+  const pcbTex=canvasTex(800,480,(g,w,h)=>{g.fillStyle='#1d6a3b';g.fillRect(0,0,w,h);g.strokeStyle='#2a8a4f';g.lineWidth=5;for(let k=0;k<9;k++){g.beginPath();g.moveTo(40+k*80,40);g.lineTo(40+k*80,200+k*12);g.lineTo(760,200+k*12);g.stroke();}g.fillStyle='#f2f2ee';g.font='700 26px Arial';g.fillText('CTRL-12  REV A',40,450);});
+  box(96*MM,56*MM,1.6*MM,[mat.pcbG,mat.pcbG,mat.pcbG,mat.pcbG,M(0xffffff,{map:pcbTex,roughness:.45}),mat.pcbG],0,0,12*MM,HG,'housing');
+  [[-30,8,14,10,6,0x222222],[0,-10,20,14,3,0x111111],[25,12,10,10,8,0x4a4f55],[-12,-14,8,5,4,0x7a4a2a],[34,-16,12,6,9,0x2f8f4e]].forEach(([x,y,a,b,c,col])=>box(a*MM,b*MM,c*MM,M(col),x*MM,y*MM,(12.8+c/2)*MM,HG,'housing'));
+  /* cable gland on the +x end, below the window */
+  const gl=new THREE.Mesh(new THREE.CylinderGeometry(6*MM,6*MM,8*MM,24),mat.anod);gl.rotation.z=PI/2;gl.position.set((L/2+4)*MM,0,15*MM);gl.castShadow=true;gl.userData.obst='housing';HG.add(gl);
+  const lt=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#3a3e44';g.fillRect(0,0,w,h);g.fillStyle='#8c939b';g.font='700 46px Arial';g.fillText('H-120  PA6-GF',22,78);});
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(50*MM,12.5*MM),M(0xffffff,{map:lt,roughness:.6}));lab.rotation.x=PI/2;lab.position.set(-20*MM,-(W/2+0.05)*MM,15*MM);HG.add(lab);}
+
+/* cover: origin at the skirt bottom centre, z up; lid and long skirts are segmented so the lid can bow */
+const lidTex=canvasTex(1200,800,(g,w,h)=>{g.fillStyle='#c9cbc7';g.fillRect(0,0,w,h);g.strokeStyle='#b4b6b2';g.lineWidth=6;g.strokeRect(330,250,540,300);g.fillStyle='#a9aba7';g.font='800 64px Arial';g.fillText('CTRL-12',465,420);g.font='600 30px Arial';g.fillText('COVER',555,470);
+  [[100,400],[1100,400]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,16,0,7);g.strokeStyle='#adafab';g.stroke();});});
+const lidMat=M(0xffffff,{map:lidTex,roughness:.48});
+function hookGeo(){const s=new THREE.Shape();s.moveTo(0,-HK.len);s.lineTo(0.2*MM/MM*0+0.2,-HK.len);s.lineTo(HK.nose,-HK.len+HK.noseH);s.lineTo(0,-HK.len+HK.noseH);s.lineTo(0,-HK.len);
+  const g=new THREE.ExtrudeGeometry(s,{depth:HK.wid,bevelEnabled:false});g.applyMatrix4(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,1),V(1,0,0)));g.translate(-HK.wid/2,0,0);g.scale(MM,MM,MM);return g;}
+const HOOKGEO=hookGeo();
+function makeCover(name){const g=new THREE.Group();g.userData.def=[];g.userData.hooks=[];
+  const add=(geo,m,x,y,z,def)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;me.userData.obst=name;g.add(me);if(def){me.userData.base=Float32Array.from(geo.attributes.position.array);g.userData.def.push(me);}return me;};
+  const cm=mat.cover;
+  add(new THREE.BoxGeometry(COV.L*MM,COV.W*MM,COV.lid*MM,24,1,1),[cm,cm,cm,cm,lidMat,cm],0,0,(COV.H-COV.lid/2)*MM,true);
+  [-1,1].forEach(s=>{add(new THREE.BoxGeometry(COV.L*MM,COV.t*MM,(COV.H-COV.lid)*MM,24,1,1),cm,0,s*(COV.W/2-COV.t/2)*MM,(COV.H-COV.lid)/2*MM,true);
+    const e=add(new THREE.BoxGeometry(COV.t*MM,(COV.W-2*COV.t)*MM,(COV.H-COV.lid)*MM),cm,s*(COV.L/2-COV.t/2)*MM,0,(COV.H-COV.lid)/2*MM,false);e.userData.endX=s*(COV.L/2-COV.t/2);});
+  HOOKS.forEach((h,i)=>{const root=new THREE.Group();root.position.set(h.x*MM,h.y*MM,(COV.H-COV.lid)*MM);root.rotation.z=Math.atan2(h.n[1],h.n[0])-PI/2;g.add(root);
+    const piv=new THREE.Group();root.add(piv);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(HK.wid*MM,HK.th*MM,HK.len*MM),cm);arm.position.set(0,-HK.th/2*MM,-HK.len/2*MM);arm.castShadow=true;arm.userData.obst=name;piv.add(arm);
+    const nose=new THREE.Mesh(HOOKGEO,cm);nose.castShadow=true;nose.userData.obst=name;piv.add(nose);
+    g.userData.hooks.push({root,piv,h,z0:root.position.z});});
+  return g;}
+function shapeCover(g,L,defl){
+  g.userData.def.forEach(me=>{const b=me.userData.base,p=me.geometry.attributes.position,ox=me.position.x/MM;for(let i=0;i<p.count;i++){const x=b[3*i]/MM+ox;p.array[3*i+2]=b[3*i+2]+BOW_VIS*liftAt(L,x)*MM;}p.needsUpdate=true;});
+  g.children.forEach(c=>{if(c.userData.endX!=null)c.position.z=(COV.H-COV.lid)/2*MM+BOW_VIS*liftAt(L,c.userData.endX)*MM;});
+  g.userData.hooks.forEach((k,i)=>{k.root.position.z=k.z0+liftAt(L,k.h.x)*MM;k.piv.rotation.x=-(defl?defl[i]:0)/(HK.len-1.4);});}
+
+/* ================= WRIST CAMERA: Zivid 2+ M60 on a flange bracket ================= */
+/* ================= ORIGINAL ROBOT MODELS ================= */
+window.__stage='building the robot';
+const L=[...Array(7)].map(()=>{const g=new THREE.Group();g.matrixAutoUpdate=false;scene.add(g);return g;});
+const ROBOT=[];function rp(o){ROBOT.push(o);return o;}
+rp(cylZ(0.09,0,0.012,mat.urDark,0,0,null,48));rp(cylZ(0.075,0.012,0.06,mat.ur,0,0,null,48));
+rp(cylAB(0.062,V(0,-0.03,0),V(0,0.07,0),mat.ur,L[1]));rp(cylAB(0.062,V(0,0,0.0),V(0,0,0.19),mat.ur,L[1]));
+rp(cylAB(0.046,V(0.425,0,0.136),V(0,0,0.136),mat.ur,L[2]));rp(cylAB(0.054,V(0,0,0.0),V(0,0,0.19),mat.ur,L[2]));
+rp(cylAB(0.037,V(0.39225,0,0.016),V(0,0,0.016),mat.ur,L[3]));rp(cylAB(0.044,V(0,0,-0.03),V(0,0,0.15),mat.ur,L[3]));
+rp(cylAB(0.044,V(0,0,-0.03),V(0,0,0.14),mat.ur,L[4]));rp(cylAB(0.044,V(0,0,-0.05),V(0,0,0.072),mat.ur,L[5]));rp(cylAB(0.032,V(0,0,-0.012),V(0,0,0.0),mat.aluDark,L[6]));
+const G=L[6];
+const PRIM=ROBOT.slice();
+const EZ=(r,p,y)=>new THREE.Euler(r,p,y,'ZYX');
+function urdfJ(parent,xyz,rpy,axis){const o=new THREE.Object3D();o.position.set(...xyz);o.rotation.copy(EZ(...rpy));parent.add(o);const m=new THREE.Object3D();m.userData.axis=V(...(axis||[0,0,1]));o.add(m);return m;}
+const URA=new THREE.Object3D();scene.add(URA);const URJ=[];{let p=URA;[[0,0,0.089159,0,0,0],[0,0,0,PI/2,0,0],[-0.425,0,0,0,0,0],[-0.39225,0,0.10915,0,0,0],[0,-0.09465,0,PI/2,0,0],[0,0.0823,0,PI/2,PI,PI]].forEach(j=>{p=urdfJ(p,j.slice(0,3),j.slice(3));URJ.push(p);});}
+const UR_VIS=[["base.dae",URA,[0,0,0],[0,0,PI]],["shoulder.dae",0,[0,0,0],[0,0,PI]],["upperarm.dae",1,[0,0,0.13585],[PI/2,0,-PI/2]],["forearm.dae",2,[0,0,0.0165],[PI/2,0,-PI/2]],["wrist1.dae",3,[0,0,-0.093],[PI/2,0,0]],["wrist2.dae",4,[0,0,-0.095],[0,0,0]],["wrist3.dae",5,[0,0,-0.0818],[PI/2,0,0]]];
+const GR=new THREE.Group();GR.rotation.z=PI/2;G.add(GR);
+const CPL=0.0139, YC=0.025, INNER=0.00375, PAD={x:0.027,y:0.065,z:0.0075};   // stock 2F-140 inner_finger_pad box (robotiq_arg2f_140_model_macro.xacro)
+const rqBase=new THREE.Object3D();rqBase.position.z=CPL;GR.add(rqBase);
+const FG={};['L','R'].forEach(sd=>{const l=sd==='L';
+  const ok=l?urdfJ(rqBase,[0,-0.030601,0.054905],[PI/2+.725,0,0],[-1,0,0]):urdfJ(rqBase,[0,0.030601,0.054905],[PI/2+.725,0,PI],[1,0,0]);ok.userData.mult=l?1:-1;
+  const of=urdfJ(ok,[0,0.01821998610742,0.0260018192872234],[0,0,0]);of.userData.mult=0;
+  const inf=urdfJ(of,[0,0.0817554015893473,-0.0282203446692936],[-0.725,0,0],[1,0,0]);inf.userData.mult=1;
+  const pad=urdfJ(inf,[0,0.0457554015893473,-0.0272203446692936],[0,0,0]);pad.userData.mult=0;
+  const ik=l?urdfJ(rqBase,[0,-0.0127,0.06142],[PI/2+.725,0,0],[1,0,0]):urdfJ(rqBase,[0,0.0127,0.06142],[PI/2+.725,0,-PI],[1,0,0]);ik.userData.mult=-1;
+  FG[sd]={ok,of,inf,pad,ik};});
+const GJ=[];Object.values(FG).forEach(f=>Object.values(f).forEach(j=>GJ.push(j)));
+function setTheta(th){GJ.forEach(j=>j.quaternion.setFromAxisAngle(j.userData.axis,th*j.userData.mult));}
+const _inv=new THREE.Matrix4(),_v=new THREE.Vector3();
+function padPose(th){setTheta(th);rqBase.updateMatrixWorld(true);_inv.copy(rqBase.matrixWorld).invert();const m=FG.L.pad.matrixWorld.clone().premultiply(_inv);_v.setFromMatrixPosition(m);return {y:Math.abs(_v.y),z:_v.z};}
+const thCache={};
+function thetaFor(wmm){const k=Math.round(wmm*20);if(k in thCache)return thCache[k];let lo=0,hi=0.7;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(2*(padPose(m).y-INNER)>wmm*MM)lo=m;else hi=m;}return thCache[k]=(lo+hi)/2;}
+const tipCache={};
+function tipLen(wmm){const k=Math.round(wmm*20);if(k in tipCache)return tipCache[k];return tipCache[k]=CPL+padPose(thetaFor(wmm)).z+PAD.y/2;}   // flange to the bottom of the pads
+W_CLOSED=Math.max(1,Math.ceil(2*(padPose(0.7).y-INNER)/MM*10)/10);
+TCPLEN=CPL+padPose(thetaFor(COV.W)).z+YC;               // TCP = between the pads, 7.5 mm above their lower edge, when closed on the 80 mm cover
+function tipDrop(wmm){return tipLen(wmm)-TCPLEN;}
+function setGrip(w){setTheta(thetaFor(w));}
+/* stock Robotiq 2F-140 finger pads, as in the ROS-Industrial URDF: 27 x 65 x 7.5 mm box at the inner_finger_pad frame */
+const padM=M(0xe6e6e6,{roughness:.7});
+Object.values(FG).forEach(f=>{const g=new THREE.Mesh(new THREE.BoxGeometry(PAD.x,PAD.y,PAD.z),padM);g.castShadow=true;g.name='finger pad';f.pad.add(g);rp(g);});
+/* Zivid 2+ M60: 169 x 56 x 124 mm, optical axis parallel to the tool, 100 mm beside it, on a clamp ring around the coupling */
+const ZV=new THREE.Group();ZV.name='wrist camera';G.add(ZV);
+{const cp=(sx,sy,sz,m,x,y,z)=>rp(box(sx,sy,sz,m,x,y,z,ZV)).name='wrist camera';
+  rp(cylZ(0.0415,0.002,0.012,mat.anod,0,0,ZV,40)).name='camera bracket';
+  cp(0.05,0.044,0.008,mat.anod,0,0.052,0.007).name='camera bracket';
+  cp(0.07,0.006,0.05,mat.anod,0,CAMF.y-CAMF.sy/2-0.003,0.0).name='camera bracket';
+  cp(CAMF.sx,CAMF.sy,CAMF.sz,mat.zivid,0,CAMF.y,CAMF.z);
+  cp(CAMF.sx-0.008,CAMF.sy-0.008,0.002,mat.zividFace,0,CAMF.y,CAM_FRONT+0.0008);
+  for(let k=-6;k<=6;k++)cp(0.004,0.006,CAMF.sz-0.03,mat.zivid,k*0.012,CAMF.y+CAMF.sy/2+0.003,CAMF.z-0.004);
+  [[-0.038,0.017],[0.048,0.012]].forEach(([x,r])=>{rp(cylZ(r,CAM_FRONT-0.002,CAM_FRONT+0.0025,mat.zividRing,x,CAMF.y,ZV,32));rp(cylZ(r*0.72,CAM_FRONT+0.0025,CAM_FRONT+0.003,mat.lens,x,CAMF.y,ZV,32));});
+  [-0.03,0.03].forEach(x=>rp(cylZ(0.007,CAMF.z-CAMF.sz/2-0.012,CAMF.z-CAMF.sz/2,mat.aluDark,x,CAMF.y,ZV,16)));
+  const lt=canvasTex(512,96,(g,w,h)=>{g.fillStyle='#2a2c2f';g.fillRect(0,0,w,h);g.fillStyle='#e8e8e8';g.font='800 54px Arial';g.fillText('zivid',18,66);g.font='600 30px Arial';g.fillText('2+ M60',330,64);});
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.11,0.02),M(0xffffff,{map:lt}));pl.rotation.x=-PI/2;pl.rotation.z=PI;pl.position.set(0,CAMF.y+CAMF.sy/2+0.0062,CAMF.z+0.03);pl.rotation.set(PI/2,0,PI);ZV.add(pl);}
+/* camera frustum and projector flash, in the flange frame */
+const frustum=new THREE.Group();G.add(frustum);
+{const d=0.56,tx=Math.tan(FOVX),ty=Math.tan(FOVY),o=V(0,CAMF.y,CAM_FRONT),C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>V(a*tx*d,CAMF.y+b*ty*d,CAM_FRONT+d));
+  const lp=[];C.forEach((c,i)=>{lp.push(o,c,c,C[(i+1)%4]);});frustum.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp),new THREE.LineBasicMaterial({color:0x1f5fd6,transparent:true,opacity:.7})));
+  const pos=[];C.forEach((c,i)=>{const n=C[(i+1)%4];pos.push(o.x,o.y,o.z,c.x,c.y,c.z,n.x,n.y,n.z);});const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  frustum.userData.flash=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0xd8e6ff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));frustum.add(frustum.userData.flash);}
+
+/* load the original meshes */
+const loadMsg=document.getElementById('ldMsg');let pending=0,failedM=[];
+function done(){if(--pending===0){loadMsg.textContent=failedM.length?`Some models did not load (${failedM.join(', ')}); simplified shapes shown.`:'';if(!failedM.length)PRIM.forEach(o=>{o.parent&&o.parent.remove(o);const i=ROBOT.indexOf(o);if(i>=0)ROBOT.splice(i,1);});window.__modelsReady=true;}}
+function prep(root,matFor,link){root.userData.link=link;root.traverse(c=>{if(c.isMesh){c.material=Array.isArray(c.material)?c.material.map(matFor):matFor(c.material);c.castShadow=true;c.receiveShadow=true;c.layers.set(1);}});ROBOT.push(root);}
+if(THREE.ColladaLoader){const cl=new THREE.ColladaLoader();
+  UR_VIS.forEach(([f,par,xyz,rpy])=>{pending++;cl.load('ur/'+f+'.xml',c=>{const sc=c.scene;const drop=[];sc.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);});drop.forEach(o=>o.parent.remove(o));sc.rotation.set(0,0,0);sc.scale.set(1,1,1);const h=new THREE.Object3D();h.position.set(...xyz);h.rotation.copy(EZ(...rpy));h.add(sc);(par===URA?URA:URJ[par]).add(h);
+    prep(sc,src=>{const nm=(src.name||'').toLowerCase(),S=(c,me,ro)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),metalness:me,roughness:ro});
+      if(nm.includes('rohr'))return S(0xc4c8cc,.25,.38);
+      if(nm.includes('blau'))return S(0x8fb4d4,.05,.4);
+      if(nm.includes('verbindung'))return S(0xd2d5d8,.05,.45);
+      if(nm.includes('scheibe'))return S(0x1d1f22,.1,.6);
+      return S(0x9aa0a6,.5,.4);},f.replace('.dae',''));done();},undefined,()=>{failedM.push(f);done();});});}
+function loadB64(url,sl,ok,_p,fail){fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.text();}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ok(sl.parse(u.buffer));}).catch(e=>fail(e));}
+if(THREE.STLLoader){const sl=new THREE.STLLoader();const black=M(0x1c1c1e,{roughness:.5,metalness:.1}),silver=new THREE.MeshStandardMaterial({color:new THREE.Color(0.792,0.82,0.933),metalness:.5,roughness:.35});
+  const add=(f,parents,mt,sc,z)=>{pending++;loadB64('rq/'+f+'.b64.txt',sl,g=>{g.computeVertexNormals();parents.forEach(p=>{const m=new THREE.Mesh(g,mt);m.scale.setScalar(sc);if(z)m.position.z=z;m.name=f.replace('robotiq_arg2f_','').replace('.stl','').replace('140_','');p.add(m);prep(m,x=>x,'gripper');});done();},undefined,()=>{failedM.push(f);done();});};
+  add('robotiq_arg2f_coupling.stl',[GR],black,0.001,CPL/2);add('robotiq_arg2f_base_link.stl',[rqBase],black,1);
+  add('robotiq_arg2f_140_outer_knuckle.stl',[FG.L.ok,FG.R.ok],silver,1);add('robotiq_arg2f_140_outer_finger.stl',[FG.L.of,FG.R.of],black,1);
+  add('robotiq_arg2f_140_inner_finger.stl',[FG.L.inf,FG.R.inf],black,1);add('robotiq_arg2f_140_inner_knuckle.stl',[FG.L.ik,FG.R.ik],black,1);}
+if(!pending){loadMsg.textContent='Model loaders missing; simplified shapes shown.';}
+
+/* ================= BIN CONTENT, PERCEPTION OVERLAYS ================= */
+let coverMeshes=[],active=null;
+const fitGroup=new THREE.Group();scene.add(fitGroup);
+const graspMk=new THREE.Group();scene.add(graspMk);
+let cloud=null;
+const VIR=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+function viridis(a){a=clamp(a,0,1)*4;const i=Math.min(3,Math.floor(a)),f=a-i,c0=VIR[i],c1=VIR[i+1];return [0,1,2].map(k=>((c0[k]+(c1[k]-c0[k])*f)/255));}
+function outlineGeo(){const b=new THREE.BoxGeometry(COV.L*MM,COV.W*MM,COV.H*MM);b.translate(0,0,COV.H/2*MM);return new THREE.EdgesGeometry(b);}
+const OUTLINE=outlineGeo();
+function buildBin(seed){
+  coverMeshes.forEach(m=>scene.remove(m));coverMeshes=[];fitGroup.clear();graspMk.clear();if(cloud){scene.remove(cloud);cloud=null;}
+  const list=throwBin(seed);
+  list.forEach(o=>{const g=makeCover('cover #'+o.i);g.position.copy(o.pos);g.quaternion.copy(o.q);g.userData.cov=o;scene.add(g);coverMeshes.push(g);o.mesh=g;});
+  bin={seed,list,best:null,inHand:0};
+}
+function rankBin(capture){
+  const list=bin.list;fitGroup.clear();graspMk.clear();if(cloud){scene.remove(cloud);cloud.geometry.dispose();cloud=null;}
+  list.forEach(o=>{o.mesh.position.copy(o.pos);o.mesh.quaternion.copy(o.q);shapeCover(o.mesh,[0,0],null);});scene.updateMatrixWorld(true);
+  /* simulated capture: one ray per pixel block, from the camera's front glass */
+  const r=rng(bin.seed*31+5),gauss=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*PI*r());};
+  const meshes=[];scene.traverse(o=>{if(o.isMesh&&o.userData.obst&&(o.userData.obst==='bin'||o.userData.obst.startsWith('cover')))meshes.push(o);});
+  const D=dirs(capture.psi),NX=LOW?84:120,NY=Math.round(NX*Math.tan(FOVY)/Math.tan(FOVX)),rc=new THREE.Raycaster(),pts=[],cols=[],hits={},alone={};
+  list.forEach(o=>{hits[o.i]=0;alone[o.i]=0;});
+  list.forEach(o=>{o.wbox=new THREE.Box3().setFromObject(o.mesh);});const own=o=>{const m=[];o.mesh.traverse(c=>{if(c.isMesh)m.push(c);});return m;};const ownM={};list.forEach(o=>ownM[o.i]=own(o));
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const u=(i+.5)/NX*2-1,v=(j+.5)/NY*2-1;const d=D.Z.clone().addScaledVector(D.X,u*Math.tan(FOVX)).addScaledVector(D.Y,v*Math.tan(FOVY)).normalize();
+    rc.set(capture.pos,d);const h=rc.intersectObjects(meshes,false)[0];
+    if(h){const p=h.point.clone().addScaledVector(d,gauss()*0.00025);pts.push(p.x,p.y,p.z);cols.push(...viridis((p.z-FLOOR_Z)/0.04));const n=h.object.userData.obst;if(n.startsWith('cover'))hits[+n.slice(7)]++;}
+    if((i+j)%2===0)list.forEach(o=>{if(rc.ray.intersectsBox(o.wbox)&&rc.intersectObjects(ownM[o.i],false).length)alone[o.i]+=2;});}
+  const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  cloud=new THREE.Points(cg,new THREE.PointsMaterial({size:LOW?2:2.5,vertexColors:true,sizeAttenuation:false}));cloud.visible=false;scene.add(cloud);cloud.userData.n=pts.length/3;
+  /* grasp filter and score */
+  const hx=BIN.inX/2,hy=BIN.inY/2;
+  list.forEach(o=>{o.vis=alone[o.i]?hits[o.i]/alone[o.i]:0;o.detected=o.vis>0.3;o.verdict='';o.score=0;
+    const tiltDeg=Math.acos(clamp(V(0,0,1).applyQuaternion(o.q).z*(o.up?1:-1),-1,1))/DEG;o.tiltDeg=tiltDeg;
+    o.est={pos:o.pos.clone().add(V(gauss()*0.00018,gauss()*0.00018,gauss()*0.0001)),yaw:o.yaw+gauss()*0.0015};
+    const over=list.find(p=>p!==o&&p.layer>o.layer&&satOverlap(o.foot,p.foot));
+    if(o.vis>0.08&&over){o.detected=true;o.verdict=`under #${over.i}`;return;}
+    if(!o.detected){o.verdict='hidden';return;}
+    if(!o.up){o.verdict='upside down';return;}
+    if(tiltDeg>3){o.verdict=`tilted ${tiltDeg.toFixed(0)}°`;return;}
+    const fingers=[-1,1].map(s=>{const c=Math.cos(o.yaw),n=Math.sin(o.yaw);return [[-16,s*49],[16,s*49],[16,s*75],[-16,s*75]].map(([a,b])=>[o.x+a*c-b*n,o.y+a*n+b*c]);});
+    let clr=1e9,hit=null;fingers.forEach(F=>{list.forEach(p=>{if(p===o)return;const d=rectDist(F,p.foot);if(d<clr){clr=d;hit='#'+p.i;}});
+      F.forEach(([a,b])=>{const dw=Math.min(hx-Math.abs(a),hy-Math.abs(b));if(dw<clr){clr=dw;hit='wall';}});});
+    o.clear=clr;if(clr<=2){o.verdict=hit==='wall'?'finger hits wall':`finger hits ${hit}`;return;}
+    o.score=0.5*o.vis+0.3*Math.min(1,clr/40)+0.2*(1-Math.hypot(o.x,o.y)/200);o.verdict='graspable';});
+  const ok=list.filter(o=>o.verdict==='graspable').sort((a,b)=>b.score-a.score);bin.best=ok[0]||null;
+  if(bin.best){const b=bin.best;b.verdict='best';const dx=b.pos.x-b.est.pos.x,dy=b.pos.y-b.est.pos.y;bin.inHand=(dx*Math.cos(b.yaw)+dy*Math.sin(b.yaw))/MM;bin.errMm=Math.hypot(dx,dy)/MM;bin.errDeg=Math.abs(b.yaw-b.est.yaw)/DEG;}
+  /* fitted outlines */
+  list.filter(o=>o.detected).forEach((o,k)=>{const l=new THREE.LineSegments(OUTLINE,new THREE.LineBasicMaterial({color:0x1f5fd6,depthTest:false,transparent:true}));l.renderOrder=6;
+    const q=o.q.clone();l.position.copy(o.est.pos);l.quaternion.copy(q);o.fit=l;l.userData.k=k;fitGroup.add(l);});
+  if(bin.best){const b=bin.best,c=Math.cos(b.est.yaw),n=Math.sin(b.est.yaw);[-1,1].forEach(s=>{const m=new THREE.Mesh(new THREE.BoxGeometry(10*MM,3*MM,7*MM),new THREE.MeshBasicMaterial({color:0xff8a00,depthTest:false}));m.renderOrder=7;
+      m.position.copy(b.est.pos).add(V(-s*41.5*MM*n,s*41.5*MM*c,GRASPZ*MM));m.rotation.z=b.est.yaw;graspMk.add(m);});
+    const ar=new THREE.ArrowHelper(V(0,0,-1),b.est.pos.clone().add(V(0,0,0.09)),0.075,0xff8a00,0.018,0.012);graspMk.add(ar);}
+  graspMk.visible=false;
+}
+
+/* a green ring at the window of each hook in the moment it latches */
+const clickM=HOOKS.map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.6,1,40),new THREE.MeshBasicMaterial({color:0x0b8a46,transparent:true,side:THREE.DoubleSide,depthTest:false}));m.renderOrder=8;m.visible=false;scene.add(m);return m;});
+const touchM=new THREE.Mesh(new THREE.RingGeometry(0.6,1,40),new THREE.MeshBasicMaterial({color:0xe4002b,transparent:true,side:THREE.DoubleSide,depthTest:false}));touchM.renderOrder=8;touchM.visible=false;scene.add(touchM);let touchTag=null;
+/* projected labels */
+const tagEl=document.getElementById('tags');
+function mkTag(t,cls){const d=document.createElement('div');d.className='tag'+(cls?' '+cls:'');d.textContent=t;tagEl.appendChild(d);return d;}
+const TAGS=[{t:'Bin with covers',p:()=>V(BIN.c[0]-0.17,BIN.c[1]-0.13,BIN.h*MM),far:true},{t:'Housing in fixture',p:()=>V(HOUS.c[0]+0.06,HOUS.c[1]-0.04,RIM_Z),far:true},
+  {t:'Zivid 2+ M60',p:()=>new THREE.Vector3(0.085,CAMF.y,CAMF.z).applyMatrix4(G.matrixWorld),far:true},{t:'Window',p:()=>V(HOUS.c[0]+0.030,HOUS.c[1]-0.0405,HOUS.base+0.032),near:'window'}].map(o=>{o.el=mkTag(o.t);return o;});
+let candTags=[];
+function buildCandTags(){candTags.forEach(c=>c.el.remove());candTags=bin.list.filter(o=>o.detected).map(o=>({o,el:mkTag('')}));}
+
+/* wrist camera inset */
+window.__stage='starting the wrist camera view';
+const wcEl=document.getElementById('wcam');
+const wcR=renderer.stub?renderer:makeR({canvas:wcEl,antialias:!LOW});let wcOK=!wcR.stub;wcR.outputEncoding=THREE.sRGBEncoding;wcR.toneMapping=THREE.ACESFilmicToneMapping;
+const wcam=new THREE.PerspectiveCamera(2*FOVY/DEG,Math.tan(FOVX)/Math.tan(FOVY),0.02,3);wcam.layers.enable(1);
+ROBOT.forEach(o=>o.traverse(c=>c.layers.set(1)));cam.layers.enable(1);
+
+/* ================= UI ================= */
+window.__stage='building the controls';
+const $=id=>document.getElementById(id);
+let t=0,playing=true,speed=1,autoCam=true,lastQ=null,shown={};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function buildUI(){
+  const bar=$('bar');bar.querySelectorAll('div').forEach(d=>d.remove());
+  comp.phases.forEach((p,i)=>{const d=document.createElement('div');d.style.flex=(p.t1-p.t0);d.innerHTML=`${i+1} ${esc(p.name)}<small>${(p.t1-p.t0).toFixed(1)} s</small>`;d.title=p.name;bar.insertBefore(d,$('head'));p.el=d;});
+  const rows=[];let ph='';comp.segs.forEach(g=>{const s=g.s;if(s.phase!==ph){ph=s.phase;rows.push(`<tr class="ph"><td colspan="5">${esc(ph)}</td></tr>`);}
+    let tg='';const what=s.what&&s.what!=='tcp'?esc(s.what)+' at ':'';
+    if(s.act==='move')tg=`${what}${esc(s.ref)} + [${(s.p||[]).join(', ')}]${s.yaw!=null?`, yaw ${s.yaw}°`:''}`;else if(s.act==='rel')tg=`Δ [${(s.p||[]).join(', ')}]`;
+    else if(s.act==='guarded')tg=`until ${esc(s.until)}, max ${s.max} mm`;else if(s.act==='press')tg=`until ${esc(s.until)}, ${s.maxN} N`;
+    else if(s.act==='grip')tg=`width ${s.width==='closed'?W_CLOSED.toFixed(0)+' mm (closed)':s.width+' mm'}`;else if(s.act==='capture')tg='3D image, 0.1 s';
+    else if(s.act==='estimate')tg='6D pose per cover';else if(s.act==='rank')tg='grasp filter + score';
+    rows.push(`<tr data-i="${g.i}"><td class="n">${g.i+1}</td><td>${esc(s.name)}</td><td class="hide-s">${esc(s.act)}</td><td class="n">${tg}</td><td class="n">${(+s.dur).toFixed(1)}</td></tr>`);});
+  $('stepRows').innerHTML=rows.join('');
+  $('stepRows').querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{seek(comp.segs[+r.dataset.i].t0+0.001);view.scrollIntoView({behavior:'smooth',block:'nearest'});});
+  const order={best:0,graspable:1};
+  $('candRows').innerHTML=bin.list.filter(o=>o.detected).sort((a,b)=>(order[a.verdict]??2)-(order[b.verdict]??2)||b.score-a.score).map(o=>`<tr class="${o.verdict==='best'?'best':''}" data-c="${o.i}"><td>#${o.i}</td><td>fit ${(o.vis*100).toFixed(0)}%</td><td>${o.verdict==='best'?'chosen':esc(o.verdict)}</td><td style="text-align:right">${o.score?o.score.toFixed(2):'–'}</td></tr>`).join('');
+  const f2=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);$('offB').textContent=comp.eArr?`x ${f2(comp.eArr[0])}, y ${f2(comp.eArr[1])} mm`:'–';$('offA').textContent=comp.eArr?`x ${f2(comp.eArr[0]-comp.eEst[0])}, y ${f2(comp.eArr[1]-comp.eEst[1])} mm`:'–';
+  $('poseErr').textContent=bin.best?`${bin.errMm.toFixed(2)} mm, ${bin.errDeg.toFixed(2)}°`:'no graspable cover';
+}
+function srcText(P){return `{\n "binSeed": ${P.binSeed},\n "steps": [\n  ${P.steps.map(s=>JSON.stringify(s)).join(',\n  ')}\n ]\n}`;}
+function load(P){
+  if(!bin||bin.seed!==P.binSeed){buildBin(P.binSeed);}
+  bin.best=null;comp=compile(P);
+  if(!comp.capture)throw Error('the program needs a capture step before the bin can be ranked');
+  rankBin(comp.capture);buildCandTags();
+  comp=compile(P);if(comp.errs.length)throw Error(comp.errs[0]);
+  active=bin.best?bin.best.mesh:null;
+  computeSnaps();buildSeeds();lastQ=null;buildUI();t=Math.min(t,comp.T-0.01);
+}
+function computeSnaps(){comp.snapT=HOOKS.map(()=>null);for(let x=0;x<comp.T;x+=0.01){const hs=hookState(x);hs.snap.forEach((s,i)=>{if(s&&comp.snapT[i]===null)comp.snapT[i]=x;});}}
+function msg(s,err){$('msg').className=err?'err':'';$('msg').textContent=s;}
+$('apply').onclick=()=>{try{const P=JSON.parse($('src').value);if(!Array.isArray(P.steps)||!P.steps.length)throw Error('steps must be a non-empty list');P.binSeed=Math.round(+P.binSeed||1);const keep=prog;prog=P;try{load(prog);}catch(e){prog=keep;load(prog);throw e;}t=0;msg(`Compiled ${P.steps.length} steps, ${comp.T.toFixed(1)} s.`+(ikMax>0.0005?` Warning: a waypoint is out of reach (${(ikMax*1000).toFixed(1)} mm).`:''));}catch(err){msg('Not applied: '+err.message,true);}};
+$('rethrow').onclick=()=>{const keep=prog.binSeed;for(let k=0;k<40;k++){prog.binSeed=1+Math.floor(Math.random()*9999);try{load(prog);break;}catch(e){if(k===39){prog.binSeed=keep;load(prog);}}}$('src').value=srcText(prog);t=0;msg(`Bin seed ${prog.binSeed}: ${bin.list.filter(o=>o.detected).length} covers detected, chose #${bin.best.i}.`);};
+$('reset').onclick=()=>{prog=JSON.parse(JSON.stringify(DEFAULT));$('src').value=srcText(prog);load(prog);t=0;msg('Default program restored.');};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+$('speed').onchange=e=>speed=+e.target.value;
+$('autoCam').onclick=()=>{autoCam=!autoCam;$('autoCam').classList.toggle('on',autoCam);};
+controls.addEventListener('start',()=>{if(autoCam){autoCam=false;$('autoCam').classList.remove('on');}});
+function seek(x){t=Math.max(0,Math.min(comp.T-0.001,x));lastQ=null;}
+const barEl=$('bar');barEl.onpointerdown=e=>{const r=barEl.getBoundingClientRect();seek((e.clientX-r.left)/r.width*comp.T);};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();$('play').click();}});
+
+/* colours from CSS variables (light-dark() is not understood by canvas) */
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const cssCol=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+/* force plot */
+const fc=$('force');let fCache=null;
+function drawForce(){const W=fc.clientWidth,H=fc.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W)return;if(fc.width!==Math.round(W*dpr)){fc.width=Math.round(W*dpr);fc.height=Math.round(H*dpr);fCache=null;}const g=fc.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green');
+  if(!fCache||fCache.comp!==comp||fCache.W!==W){const ts=[...Array(Math.ceil(W)+1)].map((_,i)=>i/W*comp.T);fCache={comp,W,v:ts.map(forceAt),l:ts.map(latAt)};}
+  const y0=H-14-6*(H-26)/41,k=(H-26)/41,X=s=>s/comp.T*W;g.strokeStyle=mute;g.globalAlpha=.4;g.lineWidth=1;[0,10,20,30].forEach(f=>{g.beginPath();g.moveTo(0,y0-f*k);g.lineTo(W,y0-f*k);g.stroke();});g.globalAlpha=1;
+  comp.phases.forEach(p=>{g.fillStyle=mute;g.globalAlpha=.15;g.fillRect(X(p.t0),0,1,H);g.globalAlpha=1;});
+  g.strokeStyle=green;g.lineWidth=1.5;comp.snapT.forEach(s=>{if(s===null)return;g.beginPath();g.moveTo(X(s),y0);g.lineTo(X(s),6);g.stroke();});
+  [[0,cssCol('--blue')],[1,cssCol('--amber')]].forEach(([a,c])=>{g.strokeStyle=c;g.lineWidth=1.6;g.beginPath();fCache.l.forEach((f,i)=>{const y=y0-f[a]*k;i?g.lineTo(i,y):g.moveTo(i,y);});g.stroke();});
+  g.strokeStyle='#e4002b';g.lineWidth=2;g.beginPath();fCache.v.forEach((f,i)=>{const y=y0-f*k;i?g.lineTo(i,y):g.moveTo(i,y);});g.stroke();
+  g.fillStyle=ink;g.fillRect(X(t)-1,0,2,H);g.font='12px Archivo,sans-serif';g.fillStyle=mute;g.fillText('30 N',4,y0-30*k+12);g.fillText('0',4,y0+12);
+  g.fillStyle=ink;g.font='600 12px Archivo,sans-serif';g.fillText(forceAt(t).toFixed(1)+' N',W-46,12);}
+
+/* hook top view */
+const hc=$('hooks');
+function drawHooks(hs){const g=hc.getContext('2d'),W=hc.width,H=hc.height,s=Math.min((W-40)/COV.L,(H-40)/COV.W),cx=W/2,cy=H/2;g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green'),amber=cssCol('--amber');
+  g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(cx-COV.L/2*s,cy-COV.W/2*s,COV.L*s,COV.W*s);g.globalAlpha=.35;g.lineWidth=1.5;g.strokeRect(cx-(COV.L/2-COV.t)*s,cy-(COV.W/2-COV.t)*s,(COV.L-2*COV.t)*s,(COV.W-2*COV.t)*s);g.globalAlpha=1;
+  g.font='600 22px Archivo,sans-serif';g.textAlign='center';
+  HOOKS.forEach((h,i)=>{const st=hs.snap[i]?'snap':hs.defl[i]>0.01?'defl':'free';g.fillStyle=st==='snap'?green:st==='defl'?amber:mute;
+    const x=cx+h.x*s,y=cy-h.y*s,w=(h.n[0]?6:HK.wid*2)*s/1.4,hh=(h.n[1]?6:HK.wid*2)*s/1.4;g.fillRect(x-w/2,y-hh/2,w,hh);
+    g.fillStyle=ink;g.fillText(hs.d[i]<20&&!hs.snap[i]?`${Math.max(0,hs.d[i]).toFixed(1)} mm`:'',x-h.n[0]*58,y+h.n[1]*34+8);});
+  g.textAlign='start';
+  const fL=[-48,48];fL.forEach(x=>{g.strokeStyle=mute;g.setLineDash([4,4]);g.beginPath();g.arc(cx+x*s,cy,6*s/1.2,0,7);g.stroke();g.setLineDash([]);});}
+
+/* section through a side hook */
+const sc=$('sect');
+function drawSection(hs){const g=sc.getContext('2d'),W=sc.width,H=sc.height,k=H/40,ox=W*0.60,oy=H*0.33;g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green'),amber=cssCol('--amber');
+  const X=y=>ox+y*k,Y=z=>oy-z*k;   // y: outward from the inner wall face (0), z: relative to the rim
+  g.fillStyle='#3a3e44';g.fillRect(X(0.1),Y(0),2.5*k,(-HK.ramp-0.5+9.5)*k);g.fillRect(X(0.1),Y(-6),2.5*k,0);
+  g.fillRect(X(0.1),Y(0),2.5*k,6*k);g.fillRect(X(0.1),Y(-9.5),2.5*k,30*k);
+  g.fillStyle=mute;g.font='600 22px Archivo,sans-serif';g.fillText('housing wall',X(3.2),Y(-20));g.fillText('window',X(3.2),Y(-7.5));
+  const d=Math.min(hs.aligned?hs.d[1]:30,30),defl=hs.aligned?hs.defl[1]:0,zc=d;
+  const st=hs.snap[1]?green:defl>0.01?amber:'#9a9c98';
+  g.fillStyle='#c9cbc7';g.strokeStyle=ink;g.lineWidth=1.5;
+  g.beginPath();g.rect(X(-37.5+37.4-35),Y(zc+COV.H),37.6*k+2.5*k+0.1*k,COV.lid*k);g.fill();g.stroke();
+  g.beginPath();g.rect(X(0.1),Y(zc+COV.H-COV.lid),2.5*k,(COV.H-COV.lid)*k);g.fill();g.stroke();
+  const a=-defl/(HK.len-1.4),rz=zc+COV.H-COV.lid,P=[[0,0],[0,-HK.len],[0.2,-HK.len],[HK.nose,-HK.len+HK.noseH],[0,-HK.len+HK.noseH],[0,0],[-HK.th,0],[-HK.th,-HK.len],[0,-HK.len]];
+  const tr=([y,z])=>{const c=Math.cos(a),s=Math.sin(a);return [X(-0.1+y*c-z*s),Y(rz+y*s+z*c)];};
+  g.fillStyle=st;g.beginPath();[[0,0],[-HK.th,0],[-HK.th,-HK.len],[0.2,-HK.len],[HK.nose,-HK.len+HK.noseH],[0,-HK.len+HK.noseH]].map(tr).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke();
+  g.fillStyle=ink;g.font='700 24px Archivo,sans-serif';g.fillText(hs.snap[1]?'latched':defl>0.01?`deflected ${defl.toFixed(1)} mm`:hs.aligned?'free':'cover not on the housing',X(-30),Y(-17));
+  g.fillStyle=mute;g.font='20px Archivo,sans-serif';g.fillText('cover',X(-30),Y(Math.min(zc+COV.H+0.8,12.5)));g.fillText('hook',X(-9.5),Y(-3));
+  g.strokeStyle=mute;g.setLineDash([6,6]);g.beginPath();g.moveTo(X(-40),Y(0));g.lineTo(X(6),Y(0));g.stroke();g.setLineDash([]);g.fillText('rim',X(-28),Y(0.6));
+  g.fillText('5 mm',X(-30),Y(-22.5));g.fillRect(X(-30),Y(-23.5),5*k,3);}
+
+/* ================= FRAME ================= */
+/* behindCam: look at the gripper from the side away from the wrist camera, so the camera body does not block the view */
+function shotPose(name){const s=SHOTS[name],F=refFrame(s.ref)||refFrame('bin'),o=F.o;let pos;
+  if(s.behindCam){const g=comp.segs.find(x=>x.s.act==='move'&&x.s.ref===s.ref),Y=dirs(g?g.psi1:0).Y;pos=o.clone().addScaledVector(Y,-s.behindCam[0]*MM).add(V(0.25*s.behindCam[0]*MM,0,s.behindCam[1]*MM));}
+  else pos=o.clone().add(V(...s.pos).multiplyScalar(MM));
+  return {p:pos,q:o.clone().add(V(...s.tgt).multiplyScalar(MM))};}
+function camAt(t){const K=comp.cams;let cur=shotPose(K[0]?K[0].shot:'overview');for(const k of K){if(t<k.t0)break;const tgt=shotPose(k.shot);const a=mj(Math.min(1,(t-k.t0)/(k.t1-k.t0)));cur={p:cur.p.clone().lerp(tgt.p,a),q:cur.q.clone().lerp(tgt.q,a)};if(a<1)break;}return cur;}
+let frameN=0;
+function themeColors(){const v=getComputedStyle(view).backgroundColor;scene.background=new THREE.Color(v);}
+let hsNow=null;
+function update(){
+  const st=tcpAt(t),g=st.g;
+  const seed=lastQ||seeds[clamp(Math.round(t/0.1),0,seeds.length-1)];const q=ik(st.p,st.psi,seed,lastQ?6:30,st.tilt);lastQ=q;
+  const T=fk(q);for(let i=1;i<=6;i++){L[i].matrix.copy(T[i]);L[i].matrixWorldNeedsUpdate=true;}URJ.forEach((j,i)=>j.rotation.z=q[i]);
+  setGrip(st.w);
+  const hs=hookState(t);hsNow=hs;
+  if(active){const cs=hs.cs;active.position.copy(cs.pos);active.quaternion.copy(cs.q);shapeCover(active,hs.aligned?hs.L:[0,0],hs.aligned?hs.defl:null);}
+  /* latch flashes */
+  clickM.forEach((m,i)=>{const s0=comp.snapT&&comp.snapT[i];const a=s0==null?-1:(t-s0)/0.9;m.visible=!!active&&a>=0&&a<1;if(!m.visible)return;const h=HOOKS[i];
+    active.updateMatrixWorld(true);m.position.copy(V((h.x+h.n[0]*2.6)*MM,(h.y+h.n[1]*2.6)*MM,-7.6*MM).applyMatrix4(active.matrixWorld));
+    const r=(3+9*a)*MM;m.scale.set(r,r,r);m.material.opacity=1-a;m.quaternion.setFromUnitVectors(V(0,0,1),V(h.n[0],h.n[1],0));});
+  {let c=null;comp.contacts.forEach(x=>{if(t>=x.t-0.05&&t<x.t+0.8)c=x;});touchM.visible=!!c&&!!active;
+    if(touchM.visible){const h=HOOKS[c.hook],a=(t-c.t+0.05)/0.85;active.updateMatrixWorld(true);touchM.position.copy(V((h.x+h.n[0]*1.2)*MM,(h.y+h.n[1]*1.2)*MM,-8*MM).applyMatrix4(active.matrixWorld));
+      const r=(2+7*a)*MM;touchM.scale.set(r,r,r);touchM.material.opacity=1-a;touchM.quaternion.setFromUnitVectors(V(0,0,1),V(h.n[0],h.n[1],0).applyQuaternion(active.quaternion));}}
+  /* see-through housing while the hooks feel their way along the inner walls */
+  {const a=comp.segs.find(x=>x.s.until==='wallX'),b=comp.segs.find(x=>x.kind==='center');const on=!!a&&t>=a.t0-1.6&&t<(b?b.t0+0.6:a.t1+4);
+    if(mat.housing.transparent!==on){mat.housing.transparent=on;mat.housing.opacity=on?0.32:1;mat.housing.depthWrite=!on;mat.housing.needsUpdate=true;}}
+  /* perception overlays */
+  const C=comp.capture,E=comp.est,R=comp.rank;
+  const capOn=C&&t>=C.t0&&t<C.t1;frustum.visible=!!C&&t<(R?R.t1:C.t1)&&t>=C.t0-0.6;
+  frustum.userData.flash.material.opacity=capOn?0.12+0.12*(Math.sin((t-C.t0)*40)>0?1:0):0;
+  const preG=comp.segs.find(x=>x.s.act==='move'&&x.s.ref==='best');const cloudEnd=preG?preG.t1:comp.T;
+  if(cloud){cloud.visible=!!C&&t>=C.t0+0.2&&t<cloudEnd;const n=cloud.userData.n;cloud.geometry.setDrawRange(0,capOn?Math.floor(n*clamp((t-C.t0-0.2)/(0.7*(C.t1-C.t0)),0,1)):n);}
+  const nd=fitGroup.children.length;
+  fitGroup.children.forEach(l=>{const o=bin.list.find(x=>x.fit===l);const ts=E?E.t0+(l.userData.k+0.5)*(E.t1-E.t0)/(nd+0.5):1e9;l.visible=t>=ts&&t<cloudEnd;
+    const ranked=R&&t>=R.t0+0.3;l.material.color.set(!ranked?0x1f5fd6:o.verdict==='best'?0x0b8a46:o.verdict==='graspable'?0x1f5fd6:0xe4002b);l.material.opacity=ranked&&o.verdict!=='best'?0.55:1;});
+  graspMk.visible=!!R&&t>=R.t0+0.8&&t<(comp.attachT<1e8?comp.attachT:comp.T);
+  if(autoCam){const c=camAt(t);cam.position.copy(c.p);controls.target.copy(c.q);cam.lookAt(c.q);}
+  /* HUD */
+  const pi=comp.phases.findIndex(p=>t<p.t1),P=comp.phases[pi<0?comp.phases.length-1:pi];
+  if(shown.ph!==P.name){shown.ph=P.name;$('phName').textContent=P.name;$('phNum').textContent=`${comp.phases.indexOf(P)+1} / ${comp.phases.length}`;$('phText').textContent=PHASE_TEXT[P.name]||'';comp.phases.forEach(p=>p.el.classList.toggle('cur',p===P));}
+  if(shown.st!==g.i){shown.st=g.i;$('stName').textContent=(glErr?'3D view unavailable in this browser (WebGL is off). ':'')+`Step ${g.i+1}: ${g.s.name}`;document.querySelectorAll('#stepRows tr[data-i]').forEach(r=>r.classList.toggle('cur',+r.dataset.i===g.i));}
+  const ranked=R&&t>=R.t0;$('candRows').style.opacity=ranked?1:0.25;
+  const nS=hs.snap.filter(Boolean).length;$('hookCount').innerHTML=`${nS} <small>of 6 latched${hs.aligned&&hs.L[0]+hs.L[1]>0.05?` · lid ends up ${hs.L[0].toFixed(1)} / ${hs.L[1].toFixed(1)} mm`:''}</small>`;$('hookCount').style.color=nS===6?'var(--green)':'';
+  $('head').style.left=(t/comp.T*100)+'%';
+}
+function resize(){const W=view.clientWidth,H=view.clientHeight;renderer.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<1?50:35;cam.updateProjectionMatrix();
+  const w=wcEl.clientWidth;if(w){wcR.setPixelRatio(Math.min(2,devicePixelRatio||1));wcR.setSize(w,Math.round(w*47/58),false);}}
+const ro=new ResizeObserver(resize);ro.observe(view);ro.observe(wcEl);
+const fails={};
+function step(n,f){try{f();}catch(e){fails[n]=(fails[n]||0)+1;if(fails[n]===1)__report(n,e);}}
+const _m=new THREE.Matrix4();
+function render(){
+  if(frameN++%60===0)step('reading theme colours',themeColors);
+  step('computing the robot pose',update);if(!autoCam)controls.update();
+  step('drawing the 3D view',()=>renderer.render(scene,cam));
+  if(wcOK)step('drawing the wrist camera view',()=>{G.updateMatrixWorld(true);const o=V(0,CAMF.y,CAM_FRONT+0.003).applyMatrix4(G.matrixWorld);const x6=col(G.matrixWorld,0),y6=col(G.matrixWorld,1),z6=col(G.matrixWorld,2);
+    _m.makeBasis(x6,y6.clone().negate(),z6.clone().negate());wcam.position.copy(o);wcam.quaternion.setFromRotationMatrix(_m);const fv=frustum.visible;frustum.visible=false;try{wcR.render(scene,wcam);}catch(e){wcOK=false;throw e;}frustum.visible=fv;});
+  const W=view.clientWidth,H=view.clientHeight,far=cam.position.distanceTo(controls.target)>0.6;
+  const place=(el,p,vis)=>{const v=p.clone().project(cam);vis=vis&&v.z<1&&v.x>-1&&v.x<1&&v.y>-0.92&&v.y<0.95;el.style.display=vis?'':'none';if(vis){el.style.left=((v.x+1)/2*W)+'px';el.style.top=((1-v.y)/2*H)+'px';}};
+  const g=segAt(t);
+  if(!touchTag){touchTag=mkTag('','no');}{const c=comp.contacts.find(x=>t>=x.t-0.05&&t<x.t+1.2);touchTag.textContent=c?(c.ax?'y contact, side hook on the long wall':'x contact, end hook on the end wall'):'';place(touchTag,touchM.position.clone(),!!c&&!!active);}
+  TAGS.forEach(o=>place(o.el,o.p(),o.near?g.s.cam===o.near||(g.kind==='center'):o.far?far:true));
+  const R=comp.rank,E=comp.est,cloudOn=cloud&&cloud.visible;
+  candTags.forEach(c=>{const o=c.o;const on=E&&t>=E.t0&&cloudOn&&c.o.fit&&c.o.fit.visible;if(!on){c.el.style.display='none';return;}const ranked=R&&t>=R.t0+0.3;
+    c.el.textContent=ranked?`#${o.i} ${o.verdict==='best'?'chosen':o.verdict}`:`#${o.i} fit ${(o.vis*100).toFixed(0)}%`;c.el.className='tag '+(ranked?(o.verdict==='best'?'ok':o.verdict==='graspable'?'est':'no'):'est');
+    place(c.el,o.est.pos.clone().add(V(0,0,0.02)),true);});
+  step('drawing the force plot',drawForce);if(hsNow){step('drawing the hooks',()=>drawHooks(hsNow));if(frameN%2===0)step('drawing the hook section',()=>drawSection(hsNow));}}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(playing){t+=dt*speed;if(t>=comp.T){t=0;lastQ=null;}}render();}
+const qs=new URLSearchParams(location.search);
+window.__stage='compiling the step program';
+try{load(prog);}catch(e){let ok=false;for(let k=1;k<200&&!ok;k++){prog.binSeed=k;try{load(prog);ok=true;}catch(_){}}if(!ok)throw e;}$('src').value=srcText(prog);window.__stage='sizing the view';resize();window.__stage='running';
+
+/* ================= COLLISION CHECK: sweeps the whole episode with oriented boxes ================= */
+function samples(m){const g=m.geometry,P=[];g.computeBoundingBox();const bb=g.boundingBox;
+  if(g.type==='CylinderGeometry'){const r=g.parameters.radiusTop,h=g.parameters.height;for(let k=0;k<=4;k++)for(const f of [0,0.6,1])for(let a=0;a<(f?12:1);a++){const th=a/12*PI*2;P.push(V(f*r*Math.cos(th),-h/2+k*h/4,f*r*Math.sin(th)));}}
+  else if(g.type!=='BoxGeometry'){const pa=g.attributes.position,st=Math.max(1,Math.floor(pa.count/400));for(let i=0;i<pa.count;i+=st)P.push(V(pa.getX(i),pa.getY(i),pa.getZ(i)));}
+  else for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)for(let k=0;k<=4;k++)P.push(V(bb.min.x+(bb.max.x-bb.min.x)*i/4,bb.min.y+(bb.max.y-bb.min.y)*j/4,bb.min.z+(bb.max.z-bb.min.z)*k/4));return P;}
+function linkOf(o){while(o){if(o.userData&&o.userData.link)return o.userData.link;if(o===ZV)return 'camera';if(o===G)return 'gripper';o=o.parent;}return 'arm';}
+window.__collide=(dt=0.02)=>{const keepPlay=playing;playing=false;scene.updateMatrixWorld(true);
+  const obs=[];scene.traverse(o=>{if(o.isMesh&&o.userData.obst){let a=o,act=false;while(a){if(a===active){act=true;break;}a=a.parent;}o.geometry.computeBoundingBox();obs.push({m:o,n:o.userData.obst,lb:o.geometry.boundingBox.clone(),act,inv:new THREE.Matrix4().copy(o.matrixWorld).invert(),wb:new THREE.Box3().setFromObject(o)});}});
+  const parts=[];ROBOT.forEach(m=>m.traverse(c=>{if(c.isMesh&&c.visible!==false){let p=c,vis=true;while(p){if(p.visible===false)vis=false;p=p.parent;}if(!vis)return;const lk=linkOf(c);parts.push({m:c,n:lk==='camera'?'wrist camera':lk==='gripper'?(c.name||'gripper'):'UR5 '+lk,lk,P:samples(c),tip:c.name==='finger pad'});}}));
+  const self=parts.filter(p=>/upperarm|forearm|wrist1/.test(p.lk));
+  const carried=[];if(active)active.traverse(c=>{if(c.isMesh)carried.push({m:c,n:'carried cover',P:samples(c),cov:true});});
+  const hits={};let minTip=1e9,minTipAt=0;const w=V(0,0,0),lp=V(0,0,0),bb=new THREE.Box3();
+  const test=(p,o,shrink,tt)=>{const B=o.lb.clone().expandByScalar(-shrink);let depth=0;p.P.forEach(q=>{w.copy(q).applyMatrix4(p.m.matrixWorld);lp.copy(w).applyMatrix4(o.inv);if(B.containsPoint(lp)){const d=Math.min(lp.x-B.min.x,B.max.x-lp.x,lp.y-B.min.y,B.max.y-lp.y,lp.z-B.min.z,B.max.z-lp.z);depth=Math.max(depth,d);}});
+    if(depth>0){const k=p.n+' × '+o.n;const h=hits[k]||(hits[k]={part:p.n,obstacle:o.n,from:tt,to:tt,depthMm:0});h.to=tt;h.depthMm=Math.max(h.depthMm,+(depth/MM).toFixed(2));}};
+  for(let tt=0;tt<comp.T;tt+=dt){seek(tt);update();scene.updateMatrixWorld(true);const hst=hookState(tt),cs=hst.cs;const att=cs&&cs.att;
+    obs.forEach(o=>{if(o.act){o.inv.copy(o.m.matrixWorld).invert();o.wb.setFromObject(o.m);}});
+    parts.forEach(p=>{bb.setFromObject(p.m);
+      obs.forEach(o=>{if(o.act&&att)return;if(!bb.intersectsBox(o.wb))return;test(p,o,o.act&&p.tip?0.0004:0,tt);});
+      if(p.tip){const z=(bb.min.z-FLOOR_Z)/MM;if(Math.hypot(bb.min.x-BIN.c[0],bb.min.y-BIN.c[1])<0.2&&z<minTip){minTip=z;minTipAt=tt;}}
+      if(p.lk==='camera')self.forEach(s=>{const sb=new THREE.Box3().setFromObject(s.m);if(!bb.intersectsBox(sb))return;s.m.geometry.computeBoundingBox();test(p,{n:s.n,lb:s.m.geometry.boundingBox,inv:new THREE.Matrix4().copy(s.m.matrixWorld).invert()},0,tt);});});
+    if(att)carried.forEach(p=>{bb.setFromObject(p.m);obs.forEach(o=>{if(o.act||(o.n==='housing'&&hst.aligned))return;if(!bb.intersectsBox(o.wb))return;test(p,o,0,tt);});});}
+  playing=keepPlay;return {hits:Object.values(hits).map(h=>({...h,from:+h.from.toFixed(2),to:+h.to.toFixed(2),step:segAt(h.from).s.name})),lowestFingertipAboveBinFloorMm:+minTip.toFixed(1),at:+minTipAt.toFixed(2),ikMaxMm:+(ikMax*1000).toFixed(3)};};
+$('coll').onclick=()=>{msg('Sweeping the episode every 20 ms…');setTimeout(()=>{const r=window.__collide(0.02);
+  if(!r.hits.length)msg(`No collisions: arm, gripper, camera and the carried cover stay clear of the bin, other covers, fixture and housing (the snap-fit contact itself excepted). Lowest finger pad ${r.lowestFingertipAboveBinFloorMm} mm above the bin floor.`);
+  else msg('Collisions: '+r.hits.map(h=>`${h.part} × ${h.obstacle} in "${h.step}" (${h.from}–${h.to} s, ${h.depthMm} mm deep)`).join('; '),true);
+  seek(0);playing=true;$('play').textContent='Pause';},30);};
+window.__T=()=>comp.T;window.__F=t=>forceAt(t);window.__comp=()=>comp;window.__bin=()=>bin;window.__hs=t=>hookState(t);
+window.__seek=x=>{seek(x);playing=false;$('play').textContent='Play';render();};
+window.__cam=(x,y,z,a,b,c)=>{autoCam=false;cam.position.set(x,y,z);controls.target.set(a,b,c);cam.lookAt(controls.target);render();};
+window.__q=()=>lastQ;window.__ikMax=()=>ikMax;window.__load=s=>{prog.binSeed=s;try{load(prog);}catch(e){}return {best:bin.best&&bin.best.i,list:bin.list.map(o=>({i:o.i,up:o.up,layer:o.layer,verdict:o.verdict,vis:+o.vis.toFixed(2),x:+o.x.toFixed(0),y:+o.y.toFixed(0)})),ikMax};};
+window.__dims=()=>({TCPLEN,W_CLOSED,tip80:tipDrop(80),tip100:tipDrop(100),tipClosed:tipDrop(W_CLOSED),thOpen:thetaFor(100)});
+if(qs.has('t'))window.__seek(+qs.get('t'));
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Assembly PoC Simulations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f6;--ink:#16181d;--mute:#5d6470;--red:#d0103a;--line:#d9dce1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 24px 40px}
+h1{font-size:clamp(30px,4.5vw,46px);font-stretch:115%;line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}
+.lede{max-width:720px;color:var(--mute);margin:0 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+a.card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--ink);transform:translateY(-2px)}
+a.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-bottom:1px solid var(--line)}
+.body{padding:16px 18px 20px}
+.tag{color:var(--red);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+h2{font-size:21px;font-stretch:110%;margin:4px 0 8px;line-height:1.2}
+.body p{margin:0;color:var(--mute);font-size:15px}
+footer{margin-top:40px;color:var(--mute);font-size:13px;max-width:820px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Robot assembly PoC simulations</h1>
+  <p class="lede">Three interactive 3D episodes of contact-rich robot assembly with UR robots and Robotiq grippers. Each one is driven by an editable step program, randomised per seed, with guarded moves, force readouts and a collision check. They run in the browser with WebGL; no install needed.</p>
+  <div class="grid">
+    <a class="card" href="cable-harness/">
+      <img src="img/cable-harness.jpg" alt="Finished Y-shaped cable harness between three housings">
+      <div class="body"><span class="tag">Bimanual</span><h2>Y-shaped cable harness</h2>
+      <p>Two UR5e with D405 wrist cameras pick pre-crimped wires from a roller feeder, estimate each contact's roll, and insert six wires from housing A into housings B and C with spiral search, all below 5 N.</p></div>
+    </a>
+    <a class="card" href="snap-fit/">
+      <img src="img/snap-fit.jpg" alt="Gripper pressing a snap-fit cover onto a housing">
+      <div class="body"><span class="tag">Bin picking</span><h2>Snap-fit cover assembly</h2>
+      <p>A UR5 with a Zivid wrist camera picks a cover from a bin, places it by tilt-and-touch on the housing and presses the ends until all six hooks click.</p></div>
+    </a>
+    <a class="card" href="capacitor/">
+      <img src="img/capacitor.jpg" alt="UR5 inserting a capacitor into a board">
+      <div class="body"><span class="tag">Touch calibration</span><h2>Capacitor insertion</h2>
+      <p>A UR5 with a Robotiq 2F-140 touches a relay and a transformer to calibrate the in-hand pose, then inserts a two-leg THT capacitor.</p></div>
+    </a>
+  </div>
+  <footer>Robot models: UR5 and UR5e visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-85 and 2F-140 meshes from ROS-Industrial robotiq (BSD). See the NOTICE and LICENSE files beside each model folder. Parts, fixtures and feeders are designed for these demos. Built with <a href="https://threejs.org/">three.js</a> (MIT).</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,693 @@
+<title>Touch-Calibrated Capacitor Insertion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical proof-of-concept shown to colleagues
+   IDEA a simulation episode viewer: live scene, phase timeline, and the step program that drives it
+   PICTURE the 3D cell (UR5, 2F-140, tray, PCB) with a robot-hidden top view of the L corner
+   COLOUR white ground, black ink, signal red for contact force, blue for the robot's belief
+   TYPE Archivo wide 800 for titles, Archivo for text
+   LAYOUT laptop: viewport left, readout column right, timeline under both, step table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#62666c,#a3a7ad);--rule:light-dark(#111111,#f1f1f1);--hair:light-dark(#dcdfe3,#2c2f33);--soft:light-dark(#f3f4f6,#17191c);--red:#e4002b;--blue:light-dark(#1f5fd6,#5b93ff);--green:light-dark(#0b8a46,#2fcf7c);--scene:light-dark(#e9ecef,#1b1e22)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+header{padding-block:22px 14px;border-bottom:4px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0}
+header p{margin:0;color:var(--mute);max-width:56ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-block:18px 0}
+.view{position:relative;height:min(68vh,700px);min-height:380px;background:var(--scene);overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.phase{position:absolute;left:16px;top:14px;pointer-events:none;max-width:70%}
+.phase b{display:block;font-size:clamp(22px,2.6vw,34px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05}
+.phase span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.phase .num{font-size:15px;color:var(--red);font-weight:700}
+.tag{position:absolute;font-size:12px;font-weight:600;padding:2px 6px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-left:2px solid var(--ink);white-space:nowrap;pointer-events:none;transform:translate(8px,-50%)}
+.camctl{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:7px 12px;min-height:38px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg)}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{border-top:2px solid var(--ink);padding-top:8px}
+.card h2{font-size:15px;font-weight:700;margin:0 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.big{font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.big small{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0}
+.fig{position:relative;height:120px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#inset{width:100%;aspect-ratio:1/1;display:block;background:var(--scene)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.tl{padding-block:14px 6px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center}
+.bar{position:relative;display:flex;height:46px;cursor:pointer;user-select:none}
+.bar div{border-left:1.5px solid var(--bg);background:var(--soft);font-size:13px;font-weight:600;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}
+.bar div.cur{background:var(--ink);color:var(--bg)}
+.bar div small{display:block;font-weight:400;opacity:.75}
+.head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);pointer-events:none}
+.train{padding-block:30px 8px;border-top:4px solid var(--rule);margin-top:26px}
+.train h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0 0 6px;max-width:46ch}
+.train>p{margin:0 0 18px;color:var(--mute);max-width:78ch}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.scat{position:relative;aspect-ratio:1/1;max-height:560px;width:100%;background:var(--soft);cursor:crosshair}
+.scat svg{position:absolute;inset:0;width:100%;height:100%}
+.scat svg text{font:12px Archivo,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin-bottom:6px}
+.ctl label{font-size:14px}
+.ctl output{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--ink);height:28px}
+.rate{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:8px 0}
+.rate .trk{height:26px;background:var(--soft)}
+.rate .fillb{height:100%}
+.rate b{text-align:right;font-variant-numeric:tabular-nums;font-size:18px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:980px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+.steps{padding-block:22px 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.steps h2{font-size:22px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;margin:0 0 4px}
+.steps p{margin:0 0 12px;color:var(--mute);max-width:70ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--hair);padding:6px 8px;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tr.cur td{background:color-mix(in srgb,var(--red) 12%,transparent)}
+tr.ph td{border-bottom:none;padding-top:14px;font-weight:700;cursor:default}
+tr.ph:hover{background:none}
+code{font-size:13px}
+textarea{width:100%;min-height:360px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--soft);border:1.5px solid var(--ink);padding:10px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#msg{font-size:13px;color:var(--mute)}
+#msg.err{color:var(--red)}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.view{height:62vh;min-height:320px}.tl{grid-template-columns:auto auto}.bar{grid-column:1/-1}.bar div small{display:none}.bar div{font-size:11px;padding:4px 3px}th,td{padding:5px 4px;font-size:13px}.hide-s{display:none}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Touch-calibrated capacitor insertion</h1>
+  <p>Simulated UR5 episode: the robot references the capacitor's pose in its gripper by touching the relay and the transformer, then inserts both legs into the PCB.</p>
+</header>
+
+<div class="main">
+  <div>
+    <div class="view" id="view">
+      <canvas id="c" aria-label="3D view of the robot cell"></canvas>
+      <div class="phase"><span class="num" id="phNum">1 / 6</span><b id="phName">Grasp</b><span id="stName">Loading the scene</span><span id="ldMsg">Loading the UR5 and 2F-140 models…</span></div>
+      <div id="tags"></div>
+      <div id="err" hidden style="position:absolute;left:16px;right:16px;bottom:16px;background:#fff;color:#b00020;border:2px solid #e4002b;padding:10px 12px;font-size:14px;z-index:5;overflow-wrap:anywhere"></div>
+      <div class="camctl"><button id="autoCam" class="on" title="Camera follows the step program">Auto camera</button></div>
+    </div>
+    <div class="tl">
+      <button id="play" aria-label="Play or pause">Pause</button>
+      <select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <div class="bar" id="bar"><span class="head" id="head"></span></div>
+    </div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>What happens now</h2>
+      <div id="phText" style="min-height:5.4em"></div>
+    </div>
+    <div class="card">
+      <h2>In-hand pose of the capacitor</h2>
+      <dl class="kv">
+        <dt>True offset Δx, Δy</dt><dd id="eTrue">–</dd>
+        <dt>Robot's estimate</dt><dd id="eEst" style="color:var(--blue)">–</dd>
+      </dl>
+      <div style="margin-top:8px">Leg-to-hole error</div>
+      <div class="big" id="legErr">–</div>
+    </div>
+    <div class="card">
+      <h2>Top view of the L corner, robot hidden</h2>
+      <canvas id="inset" width="600" height="600"></canvas>
+      <div class="legend" style="margin-top:6px"><span><i style="background:var(--blue);opacity:.6"></i>estimate and uncertainty</span><span><i style="background:var(--red)"></i>true leg position</span></div>
+    </div>
+    <div class="card">
+      <h2>Wrist force</h2>
+      <div class="fig"><canvas id="force"></canvas></div>
+      <div class="legend"><span><i style="background:var(--red)"></i>Fx</span><span><i style="background:var(--blue)"></i>Fy</span><span><i style="background:var(--ink)"></i>Fz</span></div>
+    </div>
+  </aside>
+</div>
+
+<section class="train">
+  <h2 id="trTitle">Randomised episodes</h2>
+  <p>Training in simulation means running the same program on thousands of randomised episodes. Here each episode draws a new in-hand offset, new placement errors of the relay and transformer, a capacitor diameter within its tolerance and contact-sensing noise. Each dot is where the leg lands relative to its hole: grey without touching, blue with the two-contact calibration. Click a dot to replay that episode's offset in 3D. Untick the diameter option to see how a wrong nominal size biases every estimate.</p>
+  <div class="tgrid">
+    <div class="scat" id="scat"><svg id="scatSvg" role="img" aria-label="Leg landing errors per episode"></svg></div>
+    <div>
+      <div class="ctl"><label for="sOff">In-hand offset spread (σ per axis)</label><output id="oOff"></output><input type="range" id="sOff" min="0.2" max="2" step="0.1" value="1.0"></div>
+      <div class="ctl"><label for="sPl">Relay and transformer placement error (σ)</label><output id="oPl"></output><input type="range" id="sPl" min="0" max="0.3" step="0.01" value="0.06"></div>
+      <div class="ctl"><label for="sDia">Capacitor diameter tolerance (0 to +)</label><output id="oDia"></output><input type="range" id="sDia" min="0" max="0.8" step="0.05" value="0.5"></div>
+      <div class="ctl"><label for="sTol">Lead-to-hole clearance (radial)</label><output id="oTol"></output><input type="range" id="sTol" min="0.05" max="0.4" step="0.01" value="0.2"></div>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="sComp" checked style="width:20px;height:20px;accent-color:var(--ink)"> Use the batch's mean diameter instead of the nominal one</label>
+      <div style="margin-top:14px;font-weight:700">First-try insertion success</div>
+      <div class="rate"><span>Open loop</span><div class="trk"><div class="fillb" id="bOpen" style="background:var(--mute)"></div></div><b id="vOpen"></b></div>
+      <div class="rate"><span>Touch-calibrated</span><div class="trk"><div class="fillb" id="bCal" style="background:var(--blue)"></div></div><b id="vCal"></b></div>
+      <dl class="kv" style="margin-top:12px"><dt>Median error, open loop</dt><dd id="mOpen"></dd><dt>Median error, calibrated</dt><dd id="mCal"></dd><dt>95th percentile, calibrated</dt><dd id="pCal"></dd><dt>Mean bias, calibrated (x, y)</dt><dd id="bias"></dd></dl>
+      <div class="row"><button id="rerun">Run 600 new episodes</button><span class="note" id="epInfo"></span></div>
+      <p class="note">The calibration is only as good as its references: what remains after touching is the placement error of K1 and T1, the deviation of the capacitor's real diameter from the nominal one assumed in the estimate, and sensing noise. The 3D replay applies the in-hand offset only.</p>
+    </div>
+  </div>
+</section>
+
+<section class="steps">
+  <div>
+    <h2>Step program</h2>
+    <p>The whole animation is compiled from this list. Every waypoint is the <b>believed</b> position of the capacitor body (bottom centre) relative to a named feature, in mm. Guarded moves travel until the simulated part touches the named obstacle; a "measure" hold turns that contact into an estimate. Click a row to jump to it.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Step</th><th class="hide-s">Action</th><th>Target</th><th>s</th></tr></thead>
+      <tbody id="stepRows"></tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Edit the program</h2>
+    <p>Change offsets, durations, the true in-hand offset or the camera shot per step, then apply. Actions: <code>move</code>, <code>rel</code>, <code>guarded</code>, <code>hold</code>, <code>grip</code>. References: <code>feeder</code>, <code>hole</code>. Shots: <code>overview</code>, <code>feeder</code>, <code>medium</code>, <code>close</code>, <code>sideY</code>, <code>sideX</code>, <code>corr</code>, <code>insert</code>.</p>
+    <textarea id="src" spellcheck="false" aria-label="Step program as JSON"></textarea>
+    <div class="row"><button id="apply">Apply</button><button id="rand">Random in-hand offset</button><button id="reset">Reset</button><button id="coll">Check collisions</button><span id="msg"></span></div>
+  </div>
+</section>
+<p class="note" style="padding-bottom:28px">Robot models: UR5 visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-140 meshes and finger kinematics from ROS-Industrial robotiq (BSD, © 2013 ROS-Industrial). Fingertips are a custom design for this part.</p>
+</div>
+
+<script>
+window.__stage="loading the 3D library";
+window.__report=function(where,e){var el=document.getElementById("err");if(!el)return;var m=(e&&(e.message||e))+"";if(el.dataset.n>3)return;el.dataset.n=(+el.dataset.n||0)+1;el.hidden=false;el.textContent+=(el.textContent?" | ":"")+"Error while "+where+": "+m;try{console.error(e)}catch(_){}};
+window.addEventListener("error",function(ev){window.__report(window.__stage,ev.error||ev.message);});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/STLLoader.js"></script>
+<script src="lib/ColladaLoader.js"></script>
+<script>
+(function(){
+if(!window.THREE||!THREE.OrbitControls){document.getElementById("stName").textContent="The 3D library did not load. Reload the page to try again.";return;}
+/* ================= THE STEP PROGRAM (edit here or in the page) =================
+   Units: mm and seconds. Waypoints are the robot's BELIEVED capacitor pose:
+   body-bottom centre relative to a reference ("feeder" seat or "hole" = centre of the two C3 holes).
+   The robot converts that to a TCP command using its current in-hand estimate. */
+const DEFAULT = {
+  inHandOffset: [1.8, 1.2],
+  steps: [
+    {phase:"Grasp", name:"Pre-grasp above feeder", act:"move", ref:"feeder", p:[0,0,60], dur:1.4, cam:"overview"},
+    {phase:"Grasp", name:"Descend onto capacitor", act:"move", ref:"feeder", p:[0,0,0], dur:1.1, cam:"feeder"},
+    {phase:"Grasp", name:"Close fingers", act:"grip", grip:"close", dur:0.7},
+    {phase:"Grasp", name:"Lift out of feeder", act:"move", ref:"feeder", p:[0,0,60], dur:0.9},
+    {phase:"Approach", name:"Transfer above C3", act:"move", ref:"hole", p:[0,0,70], dur:2.2, cam:"medium"},
+    {phase:"Approach", name:"Descend, legs 2 mm above board", act:"move", ref:"hole", p:[0,0,8], dur:1.6, cam:"close"},
+    {phase:"Contact 1", name:"Guarded move −x to relay K1", act:"guarded", dir:[-1,0,0], until:"relay", max:6, dur:1.8, cam:"sideY"},
+    {phase:"Contact 1", name:"Hold, measure x", act:"hold", measure:"x", dur:0.6},
+    {phase:"Contact 1", name:"Back off", act:"rel", p:[0.8,0,0], dur:0.5},
+    {phase:"Contact 2", name:"Guarded move −y to transformer T1", act:"guarded", dir:[0,-1,0], until:"transformer", max:6, dur:1.8, cam:"sideX"},
+    {phase:"Contact 2", name:"Hold, measure y", act:"hold", measure:"y", dur:0.6},
+    {phase:"Contact 2", name:"Back off", act:"rel", p:[0,0.8,0], dur:0.5},
+    {phase:"Correction", name:"Re-target hover with new estimate", act:"move", ref:"hole", p:[0,0,8], dur:1.5, cam:"corr"},
+    {phase:"Insertion", name:"Insert legs until seated", act:"move", ref:"hole", p:[0,0,0], dur:1.8, cam:"insert"},
+    {phase:"Insertion", name:"Press to 6 N, confirm seating", act:"hold", dur:0.7},
+    {phase:"Insertion", name:"Open fingers", act:"grip", grip:"open", dur:0.6},
+    {phase:"Insertion", name:"Retract", act:"rel", p:[0,0,80], dur:1.2, cam:"medium"},
+    {phase:"Insertion", name:"Return to feeder", act:"move", ref:"feeder", p:[0,0,60], dur:2.0, cam:"overview"}
+  ]
+};
+const PHASE_TEXT = {
+  "Grasp":"The custom fingers close on the capacitor body in the feeder. Where exactly the part sits between the V-pads is unknown: the in-hand offset can be about ±2.5 mm.",
+  "Approach":"The robot moves over the free corner of the L formed by relay K1 and transformer T1, and stops with the leg tips 2 mm above the board, using the nominal in-hand pose.",
+  "Contact 1":"A compliant move in −x until the body lightly touches the relay's side wall (about 1 N). The contact marks where the capacitor's axis really is in x.",
+  "Contact 2":"Back off, then a compliant move in −y until the body touches the transformer core. This fixes the y offset.",
+  "Correction":"The measured offset is fed back into the placement pose: the same hover waypoint now puts the leg tips exactly over the plated holes.",
+  "Insertion":"Straight descent: the legs slide into the holes with under 1.5 N, the body seats on the board and the robot presses to 6 N in z to confirm it, then opens and retracts."
+};
+/* Camera shots, mm relative to the hole (or feeder seat). */
+const SHOTS = {
+  overview:{ref:"hole", pos:[820,-1250,760], tgt:[-200,-220,140]},
+  feeder:{ref:"feeder", pos:[200,170,150], tgt:[0,0,25]},
+  medium:{ref:"hole", pos:[280,250,230], tgt:[-10,-5,25]},
+  close:{ref:"hole", pos:[150,165,110], tgt:[-4,-4,16]},
+  sideY:{ref:"hole", pos:[24,76,100], tgt:[-4,4,10]},
+  sideX:{ref:"hole", pos:[76,24,100], tgt:[4,-4,10]},
+  corr:{ref:"hole", pos:[120,140,85], tgt:[-3,-3,12]},
+  insert:{ref:"hole", pos:[130,112,40], tgt:[-2,-2,6]}
+};
+
+/* ================= GEOMETRY (mm in PCB frame; origin = inner corner of the L) ================= */
+const MM=0.001;
+const PCB_W=[0.40,0.20,0.12];          // world position of the PCB-frame origin, board top surface
+const HOLE=[9.6,9.6], PITCH=5;         // C3 footprint centre and lead pitch (leads along x)
+const CAP={r:8,h:40,leg:6,grip:36};    // 16x40 mm can; lead length below body; body bottom to TCP (pads 4 mm below the top)
+const RELAY={x:[-20,0],y:[2,30],h:15.5};
+const TRAFO={x:[-20,22],y:[-26,0],h:26};
+const FEEDER_W=[0.23,-0.31,0.03];      // world position of the feeder seat (top of foam)
+let TCPLEN=0.264; const PSI=-Math.PI/4, OPEN=30;
+const FACES={relay:{axis:0,val:RELAY.x[1]}, transformer:{axis:1,val:TRAFO.y[1]}};
+const pcb=(x,y,z)=>new THREE.Vector3(PCB_W[0]+x*MM,PCB_W[1]+y*MM,PCB_W[2]+z*MM);
+const refW=r=>r==="feeder"?new THREE.Vector3(...FEEDER_W):pcb(HOLE[0],HOLE[1],0);
+
+let prog=JSON.parse(JSON.stringify(DEFAULT)), comp=null;
+
+/* ================= COMPILER: steps -> timed segments ================= */
+function compile(P){
+  const e=P.inHandOffset.map(Number);
+  const segs=[], contacts=[], estEv=[];
+  let est=[0,0], t=0, w=OPEN, attached=false, attachT=1e9, detachT=1e9, capRest=null;
+  const tcpFor=(ref,p)=>refW(ref).add(new THREE.Vector3((p[0]-est[0])*MM,(p[1]-est[1])*MM,(p[2]+CAP.grip)*MM));
+  let tcp=tcpFor("feeder",[0,0,60]);
+  P.steps.forEach((s,i)=>{
+    const from=tcp.clone(); let to=from.clone(), w0=w, w1=w, dur=Math.max(0.05,+s.dur||1), ease="mj";
+    if(s.act==="move") to=tcpFor(s.ref||"hole",s.p||[0,0,0]);
+    else if(s.act==="rel") to=from.clone().add(new THREE.Vector3(...(s.p||[0,0,0])).multiplyScalar(MM));
+    else if(s.act==="guarded"){
+      const f=FACES[s.until], d=s.dir||[-1,0,0], ax=f?f.axis:0;
+      const capPos=from.clone().add(new THREE.Vector3(e[0]*MM,e[1]*MM,0)), local=(capPos.getComponent(ax)-PCB_W[ax])/MM;
+      let travel=f? (local-CAP.r)-f.val : (s.max||6);
+      const hit=f && travel>=0 && travel<=(s.max||6);
+      if(!hit) travel=Math.max(0,s.max||6);
+      to=from.clone().add(new THREE.Vector3(...d).multiplyScalar(travel*MM)); ease="guard";
+      if(hit){const pt=capPos.clone().add(new THREE.Vector3(...d).multiplyScalar((travel+CAP.r)*MM));pt.z=PCB_W[2]+11*MM;
+        contacts.push({t:t+dur,axis:ax,sign:-(d[ax]||-1),pt,end:null,i});}
+    } else if(s.act==="hold"){
+      if(s.measure){const ax=s.measure==="y"?1:0; if(attached){const v=e[ax]+(ax?-0.03:0.04); est=est.slice(); est[ax]=v; estEv.push({t:t+0.3,ax,v});}}
+    } else if(s.act==="grip"){
+      if(s.grip==="close"){w1=2*CAP.r; attachT=t+dur*0.8; attached=true;} else {w1=OPEN; detachT=t+dur*0.15; attached=false;}
+    }
+    if(s.act!=="hold"){const c=contacts[contacts.length-1]; if(c&&c.end===null&&c.i<i) c.end=t+0.12;}
+    segs.push({i,s,t0:t,t1:t+dur,from,to,w0,w1,ease});
+    tcp=to; w=w1; t+=dur;
+  });
+  contacts.forEach(c=>{if(c.end===null)c.end=t;});
+  const res={segs,contacts,estEv,T:t,e,attachT,detachT};
+  res.phases=[]; segs.forEach(g=>{const L=res.phases[res.phases.length-1]; if(L&&L.name===g.s.phase)L.t1=g.t1; else res.phases.push({name:g.s.phase,t0:g.t0,t1:g.t1});});
+  /* camera keys */
+  res.cams=[]; segs.forEach(g=>{if(g.s.cam&&SHOTS[g.s.cam])res.cams.push({t0:g.t0,t1:g.t0+Math.min(1.6,g.t1-g.t0+0.4),shot:g.s.cam});});
+  return res;
+}
+const mj=a=>a*a*a*(10-15*a+6*a*a);
+function segAt(t){const S=comp.segs;for(const g of S)if(t<g.t1)return g;return S[S.length-1];}
+function tcpAt(t){const g=segAt(t);let a=Math.min(1,Math.max(0,(t-g.t0)/(g.t1-g.t0)));
+  a=g.ease==="guard"?(a<0.15?mj(a/0.15)*0.075:a<0.85?0.075+(a-0.15)*1.214:0.925+0.075*mj((a-0.85)/0.15)):mj(a);
+  const w=g.w0+(g.w1-g.w0)*mj(Math.min(1,Math.max(0,(t-g.t0)/(g.t1-g.t0))));
+  return {p:g.from.clone().lerp(g.to,a),w,g};}
+function estAt(t){const v=[0,0],k=[false,false];comp.estEv.forEach(ev=>{if(t>=ev.t){v[ev.ax]=ev.v;k[ev.ax]=true;}});return {v,k};}
+function forceAt(t){const F=[0,0,0];
+  /* side touches: light, compliant contacts of about 1 N */
+  comp.contacts.forEach(c=>{const a=Math.min(1,Math.max(0,(t-c.t+0.08)/0.18)),b=Math.min(1,Math.max(0,(c.end+0.1-t)/0.18));F[c.axis]+=c.sign*1.0*mj(a)*mj(b);});
+  /* insertion: lead friction while the legs pass the board, then the body seats and the robot presses to 6 N */
+  const st=capState(t),bot=(st.p.z-PCB_W[2])/MM,tip=bot-CAP.leg,overBoard=Math.hypot(st.p.x-PCB_W[0]-HOLE[0]*MM,st.p.y-PCB_W[1]-HOLE[1]*MM)<0.005;
+  if(st.attached&&overBoard){if(tip<0&&tip>-1.6)F[2]=0.8+0.6*Math.sin(Math.PI*(-tip/1.6));else if(tip<=-1.6)F[2]=0.8;
+    if(bot<0.5)F[2]=Math.max(F[2],6*mj(Math.min(1,(0.5-bot)/0.5)));}
+  else if(t>=comp.detachT&&t<comp.detachT+0.25)F[2]=6*(1-mj((t-comp.detachT)/0.25));
+  F[0]+=0.03*Math.sin(t*37);F[1]+=0.03*Math.cos(t*29);F[2]+=0.04*Math.sin(t*23);return F;}
+function capState(t){const e=comp.e;const off=new THREE.Vector3(e[0]*MM,e[1]*MM,-CAP.grip*MM);
+  if(t<comp.attachT) return {p:refW("feeder").add(new THREE.Vector3(e[0]*MM,e[1]*MM,0)),attached:false};
+  if(t<comp.detachT) return {p:tcpAt(t).p.add(off),attached:true};
+  return {p:tcpAt(comp.detachT).p.add(off),attached:false};}
+
+/* ================= UR5 KINEMATICS ================= */
+const D=[0.089159,0,0,0.10915,0.09465,0.0823],A=[0,-0.425,-0.39225,0,0,0],AL=[Math.PI/2,0,0,Math.PI/2,-Math.PI/2,0];
+function dh(t,d,a,al){const ct=Math.cos(t),st=Math.sin(t),ca=Math.cos(al),sa=Math.sin(al);return new THREE.Matrix4().set(ct,-st*ca,st*sa,a*ct,st,ct*ca,-ct*sa,a*st,0,sa,ca,d,0,0,0,1);}
+function fk(q){const T=[new THREE.Matrix4()];for(let i=0;i<6;i++)T.push(T[i].clone().multiply(dh(q[i],D[i],A[i],AL[i])));return T;}
+const col=(m,c)=>{const e=m.elements;return new THREE.Vector3(e[c*4],e[c*4+1],e[c*4+2]);};
+function solve6(M,b){const n=6;M=M.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];for(let k=i+1;k<n;k++){const f=M[k][i]/M[i][i];for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i];}return x;}
+const ZD=new THREE.Vector3(0,0,-1),XD=new THREE.Vector3(Math.cos(PSI),Math.sin(PSI),0),YD=ZD.clone().cross(XD);
+function ik(p,q,iters){q=q.slice();for(let it=0;it<iters;it++){const T=fk(q);const x6=col(T[6],0),y6=col(T[6],1),z6=col(T[6],2);const pt=col(T[6],3).addScaledVector(z6,TCPLEN);
+  const ep=p.clone().sub(pt),eo=x6.clone().cross(XD).add(y6.clone().cross(YD)).add(z6.clone().cross(ZD)).multiplyScalar(.5);const e=[ep.x,ep.y,ep.z,eo.x,eo.y,eo.z];if(Math.hypot(...e)<1e-8)break;
+  const J=[];for(let i=0;i<6;i++){const z=col(T[i],2),o=col(T[i],3),v=z.clone().cross(pt.clone().sub(o));J.push([v.x,v.y,v.z,z.x,z.y,z.z]);}
+  const JJ=[0,1,2,3,4,5].map(r=>[0,1,2,3,4,5].map(c=>{let s=0;for(let i=0;i<6;i++)s+=J[i][r]*J[i][c];return s+(r===c?1e-5:0);}));const y=solve6(JJ,e);const dq=[0,1,2,3,4,5].map(i=>{let s=0;for(let r=0;r<6;r++)s+=J[i][r]*y[r];return s;});const m=Math.max(...dq.map(Math.abs)),k=m>0.25?0.25/m:1;for(let i=0;i<6;i++)q[i]+=dq[i]*k;}return q;}
+let seeds=[];
+function buildSeeds(){seeds=[];let q=[3.359,-1.696,1.718,-1.593,-1.571,-0.568];for(let t=0;t<=comp.T+1e-6;t+=0.1){q=ik(tcpAt(t).p,q,40);seeds.push(q);}}
+
+/* ================= SCENE ================= */
+window.__stage='starting WebGL';
+const view=document.getElementById('view'),canvas=document.getElementById('c');
+const LOW=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();__report('drawing','the graphics context was lost (the phone may be short on GPU memory). Reload to retry.');});
+let glErr="";
+function glProbe(){try{const c=document.createElement('canvas');return c.getContext('webgl2')?'webgl2':c.getContext('webgl')?'webgl':c.getContext('experimental-webgl')?'experimental-webgl':'none';}catch(e){return 'error: '+e.message;}}
+function makeR(o){const tries=[o,Object.assign({},o,{antialias:false,preserveDrawingBuffer:false}),Object.assign({},o,{antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false})];
+  for(const opt of tries){try{return new THREE.WebGLRenderer(opt);}catch(e){glErr=e.message||'WebGL unavailable';}}
+  if(o.canvas===canvas)showVideoFallback();
+  return {setPixelRatio(){},setSize(){},render(){},shadowMap:{},domElement:o.canvas,stub:true};}
+function showVideoFallback(){const v=document.createElement('video');Object.assign(v,{src:'episode.mp4',controls:true,muted:true,loop:true,autoplay:true,playsInline:true});
+  v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4';view.appendChild(v);
+  const n=document.createElement('div');n.style.cssText='position:absolute;left:12px;right:12px;top:12px;z-index:6;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:14px;border-left:3px solid var(--red)';
+  n.textContent='This browser did not give the page a WebGL context ('+glProbe()+'), so the recorded episode plays instead. The step table, episodes chart and readouts below still work. In Firefox, turn on hardware acceleration in Settings, or check that webgl.disabled is false in about:config, then reload.';view.appendChild(n);
+  view.querySelector('.camctl').hidden=true;view.querySelector('.phase').hidden=true;document.getElementById('tags').hidden=true;}
+const renderer=makeR({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(LOW?1.5:2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.004,20);cam.up.set(0,0,1);
+const controls=new THREE.OrbitControls(cam,canvas);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6d727a,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(0.9,-0.6,1.6);sun.target.position.set(0.3,0,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
+Object.assign(sun.shadow.camera,{left:-0.7,right:0.7,top:0.7,bottom:-0.7,near:0.5,far:3.5});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.0006;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.55);fill.position.set(-0.6,0.9,0.7);scene.add(fill);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.55,metalness:0.05},o));
+const mat={table:M(0xaeb3b9,{roughness:.9}),alu:M(0xbcc2c8,{metalness:.55,roughness:.38}),aluDark:M(0x8d949b,{metalness:.5,roughness:.45}),anod:M(0x26282b,{roughness:.6,metalness:.2}),
+  ur:M(0xd6dadf,{roughness:.42}),urCap:M(0x5f93c9,{roughness:.4}),urDark:M(0x3b3f45,{roughness:.6}),grip:M(0x2b2d31,{roughness:.55}),link:M(0x4a4e55,{roughness:.45,metalness:.3}),
+  pad:M(0xe07b39,{roughness:.8}),copper:M(0xc8913f,{metalness:.7,roughness:.35}),relay:M(0x2b63b8,{roughness:.5}),core:M(0x7a8087,{metalness:.55,roughness:.42}),tape:M(0xe5bf3c,{roughness:.7}),
+  sleeve:M(0x1d2b4d,{roughness:.35}),band:M(0xb7bec9,{roughness:.4}),capTop:M(0xcfd2d6,{metalness:.8,roughness:.3}),leg:M(0xdfe2e6,{metalness:.85,roughness:.25}),foam:M(0x34373b,{roughness:.95}),termb:M(0x2f8f4e,{roughness:.6})};
+let TAG='';
+function box(sx,sy,sz,m,x,y,z,parent){const g=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);if(!parent)g.name=TAG;g.position.set(x,y,z);g.castShadow=g.receiveShadow=true;(parent||scene).add(g);return g;}
+const UNITCYL=new THREE.CylinderGeometry(1,1,1,40);
+function cylZ(r,z0,z1,m,x,y,parent,seg){const g=new THREE.Mesh(seg?new THREE.CylinderGeometry(r,r,z1-z0,seg):UNITCYL,m);if(!parent)g.name=TAG;if(!seg)g.scale.set(r,z1-z0,r);g.rotation.x=Math.PI/2;g.position.set(x,y,(z0+z1)/2);g.castShadow=g.receiveShadow=true;(parent||scene).add(g);return g;}
+const YAX=new THREE.Vector3(0,1,0);
+function cylAB(r,a,b,m,parent){const g=new THREE.Mesh(UNITCYL,m);setAB(g,r,a,b);g.castShadow=true;(parent||scene).add(g);return g;}
+function setAB(g,r,a,b){const d=b.clone().sub(a),L=d.length();g.position.copy(a).add(b).multiplyScalar(.5);g.quaternion.setFromUnitVectors(YAX,d.normalize());g.scale.set(r,L,r);}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
+
+/* table and support structure */
+window.__stage='building the cell';
+TAG='table';
+box(1.8,1.3,0.04,mat.table,0.25,-0.05,-0.02).castShadow=false;
+const SX=PCB_W[0]+0.0*MM, SY=PCB_W[1]-2*MM, ZB=PCB_W[2]-1.6*MM;
+box(0.26,0.16,0.008,mat.aluDark,SX,SY,0.004);
+[-1,1].forEach(s=>{const up=box(0.04,0.04,ZB-0.026-0.008,mat.alu,SX+s*0.095,SY,(0.008+ZB-0.026)/2);
+  [[0.0205,0],[-0.0205,0],[0,0.0205],[0,-0.0205]].forEach(([dx,dy])=>box(dx?0.002:0.008,dy?0.002:0.008,ZB-0.03-0.01,mat.anod,SX+s*0.095+dx,SY+dy,(0.012+ZB-0.03)/2));
+  box(0.05,0.13,0.012,mat.alu,SX+s*0.095,SY,ZB-0.02);});
+/* tray: black anodised frame with pocket and ledge, open underneath for the leads */
+TAG='tray';
+const TR={x0:-55,x1:55,y0:-47,y1:41,ox0:-50.2,ox1:50.2,oy0:-42.2,oy1:38.2};
+const trayTop=PCB_W[2]+2.5*MM, trayBot=ZB-7*MM;
+function trayBox(x0,x1,y0,y1,z0,z1){box((x1-x0)*MM,(y1-y0)*MM,z1-z0,mat.anod,PCB_W[0]+(x0+x1)/2*MM,PCB_W[1]+(y0+y1)/2*MM,(z0+z1)/2);}
+trayBox(-65,65,TR.y0-10,TR.oy0,trayBot,trayTop);trayBox(-65,65,TR.oy1,TR.y1+10,trayBot,trayTop);
+trayBox(-65,TR.ox0,TR.oy0,TR.oy1,trayBot,trayTop);trayBox(TR.ox1,65,TR.oy0,TR.oy1,trayBot,trayTop);
+trayBox(TR.ox0,TR.ox1,TR.oy0,-38,trayBot,ZB);trayBox(TR.ox0,TR.ox1,34,TR.oy1,trayBot,ZB);trayBox(TR.ox0,-46,-38,34,trayBot,ZB);trayBox(46,TR.ox1,-38,34,trayBot,ZB);
+[[-58,-50],[58,44]].forEach(([x,y])=>cylZ(2*MM,trayTop,trayTop+3*MM,mat.alu,PCB_W[0]+x*MM,PCB_W[1]+y*MM,null,20));
+box(0.26,0.002,0.03,mat.alu,SX,SY-0.081,ZB-0.035);
+
+/* PCB with drawn copper, pads and silkscreen */
+TAG='pcb';
+const BX=[-50,50],BY=[-42,38];
+const pcbTex=canvasTex(1600,1280,(g,W,H)=>{const s=W/100,X=x=>(x+50)*s,Y=y=>(38-y)*s;
+  g.fillStyle='#1d6a3b';g.fillRect(0,0,W,H);
+  g.strokeStyle='#2a8a4f';g.lineWidth=0.9*s;g.lineCap='round';g.lineJoin='round';
+  const tr=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();};
+  tr([[HOLE[0]+2.5,HOLE[1]],[HOLE[0]+2.5,24],[30,24],[38,30]]);tr([[HOLE[0]-2.5,HOLE[1]],[HOLE[0]-2.5,-1],[30,-1],[30,-10],[44,-10]]);
+  tr([[-10,30],[-10,34],[36,34]]);tr([[-14,-30],[-14,-36],[40,-36],[40,-20]]);tr([[-30,20],[-44,20],[-44,-30]]);tr([[-30,10],[-40,10],[-40,-34]]);
+  g.lineWidth=0.5*s;tr([[24,6],[34,6],[34,14]]);tr([[24,2],[36,2]]);
+  const pad=(x,y,r,h)=>{g.fillStyle='#d8a24c';g.beginPath();g.arc(X(x),Y(y),r*s,0,7);g.fill();g.fillStyle='#0c1510';g.beginPath();g.arc(X(x),Y(y),h*s,0,7);g.fill();};
+  [[HOLE[0]-PITCH/2,HOLE[1]],[HOLE[0]+PITCH/2,HOLE[1]]].forEach(([x,y])=>pad(x,y,1.15,0.5));
+  g.fillStyle='#d8a24c';g.fillRect(X(HOLE[0]+PITCH/2)-1.15*s,Y(HOLE[1])-1.15*s,2.3*s,2.3*s);g.fillStyle='#0c1510';g.beginPath();g.arc(X(HOLE[0]+PITCH/2),Y(HOLE[1]),0.5*s,0,7);g.fill();
+  [[24,6],[24,2],[34,14],[36,2]].forEach(([x,y])=>{g.fillStyle='#d8a24c';g.fillRect(X(x)-0.8*s,Y(y)-0.6*s,1.6*s,1.2*s);});
+  g.strokeStyle='#f2f2ee';g.fillStyle='#f2f2ee';g.lineWidth=0.22*s;
+  g.beginPath();g.arc(X(HOLE[0]),Y(HOLE[1]),8.3*s,0,7);g.stroke();
+  g.save();g.beginPath();g.arc(X(HOLE[0]),Y(HOLE[1]),8.3*s,Math.PI*0.5,Math.PI*1.5,true);g.clip();g.globalAlpha=.55;g.fillRect(X(HOLE[0]+5.2),Y(HOLE[1]+9),4*s,18*s);g.restore();
+  g.strokeRect(X(RELAY.x[0]-0.6),Y(RELAY.y[1]+0.6),(RELAY.x[1]-RELAY.x[0]+1.2)*s,(RELAY.y[1]-RELAY.y[0]+1.2)*s);
+  g.strokeRect(X(TRAFO.x[0]-6.6),Y(TRAFO.y[1]+0.6),(TRAFO.x[1]-TRAFO.x[0]+13.2)*s,(TRAFO.y[1]-TRAFO.y[0]+1.2)*s);
+  g.font=`700 ${3.2*s}px Arial`;g.fillText('C3',X(HOLE[0]+9.8),Y(HOLE[1]-9.5));g.fillText('+',X(HOLE[0]+3.6),Y(HOLE[1]+3.4));g.fillText('K1',X(-30),Y(28));g.fillText('T1',X(-34),Y(-33));g.fillText('J1',X(33),Y(-38.5));
+  g.font=`700 ${2.4*s}px Arial`;g.fillText('PoC-04  REV B',X(-47),Y(-39));
+  [[-46,34],[46,34],[-46,-38],[46,-38]].forEach(([x,y])=>pad(x,y,1.8,1.0));});
+box(100*MM,80*MM,1.6*MM,M(0x1d6a3b,{roughness:.5}),PCB_W[0],PCB_W[1]-2*MM,PCB_W[2]-0.8*MM);
+const top=new THREE.Mesh(new THREE.PlaneGeometry(100*MM,80*MM),M(0xffffff,{map:pcbTex,roughness:.45,metalness:.05}));top.position.set(PCB_W[0],PCB_W[1]-2*MM,PCB_W[2]+0.02*MM);top.receiveShadow=true;scene.add(top);
+
+/* relay K1 */
+TAG='relay K1';
+const relayTex=canvasTex(256,360,(g,W,H)=>{g.fillStyle='#2b63b8';g.fillRect(0,0,W,H);g.fillStyle='#eef3ff';g.font='700 64px Arial';g.fillText('K1',150,330);g.font='22px Arial';g.fillText('5 VDC',150,250);});
+const rl=box((RELAY.x[1]-RELAY.x[0])*MM,(RELAY.y[1]-RELAY.y[0])*MM,RELAY.h*MM,[mat.relay,mat.relay,mat.relay,mat.relay,M(0xffffff,{map:relayTex,roughness:.5}),mat.relay],PCB_W[0]+(RELAY.x[0]+RELAY.x[1])/2*MM,PCB_W[1]+(RELAY.y[0]+RELAY.y[1])/2*MM,PCB_W[2]+RELAY.h/2*MM);
+/* transformer T1: laminated EI core (stack along x), taped coils bulging at both ends */
+TAG='transformer T1';
+const lamTex=canvasTex(512,256,(g,W,H)=>{g.fillStyle='#7a8087';g.fillRect(0,0,W,H);for(let x=0;x<W;x+=6){g.fillStyle=x%12?'#868c93':'#6a7077';g.fillRect(x,0,3,H);}});
+const lamM=M(0xffffff,{map:lamTex,metalness:.5,roughness:.42});
+box((TRAFO.x[1]-TRAFO.x[0])*MM,(TRAFO.y[1]-TRAFO.y[0])*MM,TRAFO.h*MM,[mat.core,mat.core,lamM,lamM,lamM,mat.core],PCB_W[0]+(TRAFO.x[0]+TRAFO.x[1])/2*MM,PCB_W[1]+(TRAFO.y[0]+TRAFO.y[1])/2*MM,PCB_W[2]+TRAFO.h/2*MM);
+[[TRAFO.x[0]-6,TRAFO.x[0]],[TRAFO.x[1],TRAFO.x[1]+6]].forEach(([a,b])=>{box((b-a)*MM,17*MM,18*MM,mat.tape,PCB_W[0]+(a+b)/2*MM,PCB_W[1]-13*MM,PCB_W[2]+13*MM);box((b-a+0.4)*MM,17.4*MM,1.2*MM,M(0x1b1b1b),PCB_W[0]+(a+b)/2*MM,PCB_W[1]-13*MM,PCB_W[2]+18*MM);});
+[-1,1].forEach(s=>box(2*MM,30*MM,4*MM,mat.alu,PCB_W[0]+(s<0?TRAFO.x[0]-1:TRAFO.x[1]+1)*MM,PCB_W[1]-13*MM,PCB_W[2]+2*MM));
+/* other parts on the board */
+TAG='J1 and SMD parts';
+box(12*MM,18*MM,10*MM,mat.termb,PCB_W[0]+40*MM,PCB_W[1]-26*MM,PCB_W[2]+5*MM);[-32,-20].forEach(y=>cylZ(2*MM,10*MM,10.6*MM,mat.alu,PCB_W[0]+40*MM,PCB_W[1]+y*MM,null,16).position.z=PCB_W[2]+10.3*MM);
+[[24,4],[35,8]].forEach(([x,y])=>box(3.2*MM,1.6*MM,0.6*MM,M(0x151515),PCB_W[0]+x*MM,PCB_W[1]+y*MM,PCB_W[2]+0.3*MM));
+
+/* capacitor: origin at body-bottom centre */
+function makeCap(){const g=new THREE.Group();
+  cylZ(CAP.r*MM,0,CAP.h*MM,mat.sleeve,0,0,g,48);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(CAP.r*MM*1.004,CAP.r*MM*1.004,CAP.h*MM*0.96,24,1,true,Math.PI*0.85,0.8),mat.band);band.rotation.x=Math.PI/2;band.position.z=CAP.h*MM/2;g.add(band);
+  cylZ(CAP.r*MM*0.93,CAP.h*MM,CAP.h*MM+0.4*MM,mat.capTop,0,0,g,40);
+  box(10*MM,0.5*MM,0.2*MM,mat.urDark,0,0,CAP.h*MM+0.45*MM,g);box(0.5*MM,10*MM,0.2*MM,mat.urDark,0,0,CAP.h*MM+0.45*MM,g);
+  cylZ(CAP.r*MM*0.92,-0.5*MM,0,mat.urDark,0,0,g,32);
+  [-1,1].forEach(s=>cylZ(0.3*MM,-CAP.leg*MM,0,mat.leg,s*PITCH/2*MM,0,g,10));return g;}
+const cap=makeCap();scene.add(cap);
+/* feeder with spare capacitors */
+TAG='feeder';
+box(0.075,0.075,0.03,mat.foam,FEEDER_W[0]-0.022,FEEDER_W[1]-0.022,0.015);
+[[-0.022,0],[-0.044,0],[-0.022,-0.022],[0,-0.022],[-0.044,-0.022],[0,-0.044],[-0.022,-0.044],[-0.044,-0.044]].forEach(([dx,dy])=>{const c=makeCap();c.position.set(FEEDER_W[0]+dx,FEEDER_W[1]+dy,FEEDER_W[2]);c.name='spare capacitor';scene.add(c);});
+
+TAG='';
+/* the robot's belief: ghost capacitor, uncertainty ellipses, true leg marks */
+const ghostM=new THREE.MeshBasicMaterial({color:0x1f5fd6,transparent:true,opacity:0.22,depthWrite:false});
+const ghost=new THREE.Group();const gb=new THREE.Mesh(new THREE.CylinderGeometry(CAP.r*MM,CAP.r*MM,CAP.h*MM,40,1),ghostM);gb.rotation.x=Math.PI/2;gb.position.z=CAP.h*MM/2;ghost.add(gb);
+const gl=new THREE.LineSegments(new THREE.EdgesGeometry(gb.geometry,30),new THREE.LineBasicMaterial({color:0x1f5fd6}));gl.rotation.x=Math.PI/2;gl.position.z=CAP.h*MM/2;ghost.add(gl);
+[-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(0.3*MM,0.3*MM,CAP.leg*MM,8),new THREE.MeshBasicMaterial({color:0x1f5fd6}));l.rotation.x=Math.PI/2;l.position.set(s*PITCH/2*MM,0,-CAP.leg/2*MM);ghost.add(l);});
+scene.add(ghost);
+const ellM=new THREE.MeshBasicMaterial({color:0x1f5fd6,transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide});
+const ells=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(1,48),ellM);scene.add(m);return m;});
+const ellR=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.93,1,64),new THREE.MeshBasicMaterial({color:0x1f5fd6,side:THREE.DoubleSide}));scene.add(m);return m;});
+const dotM=new THREE.MeshBasicMaterial({color:0xe4002b});
+const dots=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(0.55*MM,24),dotM);scene.add(m);return m;});
+const flash=new THREE.Mesh(new THREE.RingGeometry(0.6,1,48),new THREE.MeshBasicMaterial({color:0xe4002b,transparent:true,side:THREE.DoubleSide,depthTest:false}));flash.renderOrder=5;scene.add(flash);
+
+/* UR5: one group per DH frame, geometry placed in that frame */
+window.__stage='building the robot';
+const L=[...Array(7)].map(()=>{const g=new THREE.Group();g.matrixAutoUpdate=false;scene.add(g);return g;});
+const ROBOT=[];const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function rp(o){ROBOT.push(o);return o;}
+rp(cylZ(0.09,0,0.012,mat.urDark,0,0,null,48));rp(cylZ(0.075,0.012,0.06,mat.ur,0,0,null,48));rp(cylZ(0.0755,0.052,0.062,mat.urCap,0,0,null,48));
+// frame1: y1 = base z
+rp(cylAB(0.062,V(0,-0.03,0),V(0,0.07,0),mat.ur,L[1]));rp(cylAB(0.062,V(0,0,0.0),V(0,0,0.19),mat.ur,L[1]));rp(cylAB(0.0625,V(0,0,0.18),V(0,0,0.195),mat.urCap,L[1]));
+// frame2: upper arm, z2 parallel to joint axes 2-4
+rp(cylAB(0.046,V(0.425,0,0.136),V(0,0,0.136),mat.ur,L[2]));rp(cylAB(0.054,V(0,0,0.0),V(0,0,0.19),mat.ur,L[2]));rp(cylAB(0.0545,V(0,0,-0.005),V(0,0,0.006),mat.urCap,L[2]));
+// frame3: forearm
+rp(cylAB(0.037,V(0.39225,0,0.016),V(0,0,0.016),mat.ur,L[3]));rp(cylAB(0.044,V(0,0,-0.03),V(0,0,0.15),mat.ur,L[3]));rp(cylAB(0.0445,V(0,0,-0.035),V(0,0,-0.024),mat.urCap,L[3]));
+// frame4, frame5, flange
+rp(cylAB(0.044,V(0,0,-0.03),V(0,0,0.14),mat.ur,L[4]));rp(cylAB(0.0445,V(0,0,0.13),V(0,0,0.142),mat.urCap,L[4]));
+rp(cylAB(0.044,V(0,0,-0.05),V(0,0,0.072),mat.ur,L[5]));rp(cylAB(0.0445,V(0,0,-0.06),V(0,0,-0.048),mat.urCap,L[5]));
+rp(cylAB(0.032,V(0,0,-0.012),V(0,0,0.0),mat.aluDark,L[6]));
+/* ================= ORIGINAL MODELS =================
+   UR5: visual meshes and link offsets from the ROS-Industrial universal_robot package (ur_description, BSD licence).
+   Robotiq 2F-140: meshes and finger kinematics from the ROS-Industrial robotiq package (BSD licence).
+   Only the fingertips are custom: the stock pads are replaced by narrow aluminium fingertips. */
+const G=L[6];
+const PRIM=ROBOT.slice();                                   // simplified arm, removed once the real meshes are in
+const EZ=(r,p,y)=>new THREE.Euler(r,p,y,'ZYX'),PI=Math.PI;
+function urdfJ(parent,xyz,rpy,axis){const o=new THREE.Object3D();o.position.set(...xyz);o.rotation.copy(EZ(...rpy));parent.add(o);const m=new THREE.Object3D();m.userData.axis=new THREE.Vector3(...(axis||[0,0,1]));o.add(m);return m;}
+/* UR5 chain (matches the DH model above exactly; checked numerically) */
+const URA=new THREE.Object3D();scene.add(URA);const URJ=[];{let p=URA;[[0,0,0.089159,0,0,0],[0,0,0,PI/2,0,0],[-0.425,0,0,0,0,0],[-0.39225,0,0.10915,0,0,0],[0,-0.09465,0,PI/2,0,0],[0,0.0823,0,PI/2,PI,PI]].forEach(j=>{p=urdfJ(p,j.slice(0,3),j.slice(3));URJ.push(p);});}
+const UR_VIS=[["base.dae",URA,[0,0,0],[0,0,PI]],["shoulder.dae",0,[0,0,0],[0,0,PI]],["upperarm.dae",1,[0,0,0.13585],[PI/2,0,-PI/2]],["forearm.dae",2,[0,0,0.0165],[PI/2,0,-PI/2]],["wrist1.dae",3,[0,0,-0.093],[PI/2,0,0]],["wrist2.dae",4,[0,0,-0.095],[0,0,0]],["wrist3.dae",5,[0,0,-0.0818],[PI/2,0,0]]];
+/* 2F-140 chain, finger axis of the URDF (y) turned onto the flange x axis */
+const GR=new THREE.Group();GR.rotation.z=PI/2;G.add(GR);
+const CPL=0.0139, YC=0.050, INNER=0.00175;   // coupling thickness; contact point below the stock pad centre; pad centre to contact face
+const rqBase=new THREE.Object3D();rqBase.position.z=CPL;GR.add(rqBase);
+const FG={};['L','R'].forEach(sd=>{const l=sd==='L';
+  const ok=l?urdfJ(rqBase,[0,-0.030601,0.054905],[PI/2+.725,0,0],[-1,0,0]):urdfJ(rqBase,[0,0.030601,0.054905],[PI/2+.725,0,PI],[1,0,0]);ok.userData.mult=l?1:-1;
+  const of=urdfJ(ok,[0,0.01821998610742,0.0260018192872234],[0,0,0]);of.userData.mult=0;
+  const inf=urdfJ(of,[0,0.0817554015893473,-0.0282203446692936],[-0.725,0,0],[1,0,0]);inf.userData.mult=1;
+  const pad=urdfJ(inf,[0,0.0457554015893473,-0.0272203446692936],[0,0,0]);pad.userData.mult=0;
+  const ik=l?urdfJ(rqBase,[0,-0.0127,0.06142],[PI/2+.725,0,0],[1,0,0]):urdfJ(rqBase,[0,0.0127,0.06142],[PI/2+.725,0,-PI],[1,0,0]);ik.userData.mult=-1;
+  FG[sd]={ok,of,inf,pad,ik};});
+const GJ=[];Object.values(FG).forEach(f=>Object.values(f).forEach(j=>GJ.push(j)));
+function setTheta(th){GJ.forEach(j=>j.quaternion.setFromAxisAngle(j.userData.axis,th*j.userData.mult));}
+const _inv=new THREE.Matrix4(),_v=new THREE.Vector3();
+function padPose(th){setTheta(th);rqBase.updateMatrixWorld(true);_inv.copy(rqBase.matrixWorld).invert();const m=FG.L.pad.matrixWorld.clone().premultiply(_inv);_v.setFromMatrixPosition(m);return {y:Math.abs(_v.y),z:_v.z};}
+const thCache={};
+function thetaFor(wmm){const k=Math.round(wmm*20);if(k in thCache)return thCache[k];let lo=0,hi=0.7;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(2*(padPose(m).y-INNER)>wmm*MM)lo=m;else hi=m;}return thCache[k]=(lo+hi)/2;}
+const TH_GRASP=thetaFor(2*CAP.r);TCPLEN=CPL+padPose(TH_GRASP).z+YC;     // TCP = centre between the fingertip contacts when closed on the 16 mm can
+function setGrip(w){setTheta(thetaFor(w));}
+/* custom fingertips, in the stock pad frame (y = down the finger, z = outward) */
+const tipM=M(0xc3c8ce,{metalness:.6,roughness:.32}),vpadM=M(0x2a2c30,{roughness:.8});
+function tipPart(parent,sx,sy,sz,x,y,z,m,n){const g=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);g.position.set(x,y,z);g.castShadow=true;g.name=n;parent.add(g);rp(g);return g;}
+Object.values(FG).forEach(f=>{tipPart(f.pad,0.020,0.034,0.004,0,-0.013,0.00175,tipM,'custom fingertip');
+  tipPart(f.pad,0.008,YC+0.004-0.004,0.004,0,(0.004+YC+0.004)/2,0.00175,tipM,'custom fingertip');
+  tipPart(f.pad,0.008,0.007,0.0015,0,YC-0.0005,-INNER+0.00075,vpadM,'pad');});
+/* load the original meshes */
+const loadMsg=document.getElementById('ldMsg');let pending=0,failedM=[];
+function done(){if(--pending===0){loadMsg.textContent=failedM.length?`Some models did not load (${failedM.join(', ')}); simplified shapes shown.`:'';if(!failedM.length)PRIM.forEach(o=>{o.parent&&o.parent.remove(o);const i=ROBOT.indexOf(o);if(i>=0)ROBOT.splice(i,1);});window.__modelsReady=true;}}
+function prep(root,matFor){root.traverse(c=>{if(c.isMesh){c.material=Array.isArray(c.material)?c.material.map(matFor):matFor(c.material);c.castShadow=true;c.receiveShadow=true;c.layers.set(1);}});ROBOT.push(root);}
+if(THREE.ColladaLoader){const cl=new THREE.ColladaLoader();
+  UR_VIS.forEach(([f,par,xyz,rpy])=>{pending++;cl.load('ur/'+f+'.xml',c=>{const sc=c.scene;const drop=[];sc.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);});drop.forEach(o=>o.parent.remove(o));sc.rotation.set(0,0,0);sc.scale.set(1,1,1);const h=new THREE.Object3D();h.position.set(...xyz);h.rotation.copy(EZ(...rpy));h.add(sc);(par===URA?URA:URJ[par]).add(h);
+    prep(sc,src=>{const nm=(src.name||'').toLowerCase(),S=(c,me,ro)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),metalness:me,roughness:ro});
+      /* finish of a real UR5 (CB3): light grey joint covers, light blue caps, brushed aluminium tubes, black seal rings */
+      if(nm.includes('rohr'))return S(0xc4c8cc,.25,.38);
+      if(nm.includes('blau'))return S(0x8fb4d4,.05,.4);
+      if(nm.includes('verbindung'))return S(0xd2d5d8,.05,.45);
+      if(nm.includes('scheibe'))return S(0x1d1f22,.1,.6);
+      return S(0x9aa0a6,.5,.4);});done();},undefined,()=>{failedM.push(f);done();});});}
+/* binary STL files are shipped base64-encoded as text, the artifact host serves only web file types */
+function loadB64(url,sl,ok,_p,fail){fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.text();}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ok(sl.parse(u.buffer));}).catch(e=>fail(e));}
+if(THREE.STLLoader){const sl=new THREE.STLLoader();const black=M(0x1c1c1e,{roughness:.5,metalness:.1}),silver=new THREE.MeshStandardMaterial({color:new THREE.Color(0.792,0.82,0.933),metalness:.5,roughness:.35});
+  const add=(f,parents,mat,sc,z)=>{pending++;loadB64('rq/'+f+'.b64.txt',sl,g=>{g.computeVertexNormals();parents.forEach(p=>{const m=new THREE.Mesh(g,mat);m.scale.setScalar(sc);if(z)m.position.z=z;m.name=f.replace('robotiq_arg2f_','').replace('.stl','').replace('140_','');p.add(m);prep(m,x=>x);});done();},undefined,()=>{failedM.push(f);done();});};
+  add('robotiq_arg2f_coupling.stl',[GR],black,0.001,CPL/2);add('robotiq_arg2f_base_link.stl',[rqBase],black,1);
+  add('robotiq_arg2f_140_outer_knuckle.stl',[FG.L.ok,FG.R.ok],silver,1);add('robotiq_arg2f_140_outer_finger.stl',[FG.L.of,FG.R.of],black,1);
+  add('robotiq_arg2f_140_inner_finger.stl',[FG.L.inf,FG.R.inf],black,1);add('robotiq_arg2f_140_inner_knuckle.stl',[FG.L.ik,FG.R.ik],black,1);}
+if(!pending){loadMsg.textContent='Model loaders missing; simplified shapes shown.';}
+/* projected labels */
+const tagEl=document.getElementById('tags');
+const TAGS=[{t:'Relay K1',p:pcb(-10,24,RELAY.h)},{t:'Transformer T1',p:pcb(-6,-20,TRAFO.h)},{t:'C3 holes',p:pcb(HOLE[0]+PITCH/2,HOLE[1],0)},{t:'Feeder',p:new THREE.Vector3(FEEDER_W[0]-0.03,FEEDER_W[1]-0.06,0.03)},{t:'Tray on support',p:pcb(-5,-47,2.5)}].map(o=>{const d=document.createElement('div');d.className='tag';d.textContent=o.t;tagEl.appendChild(d);o.el=d;return o;});
+
+/* inset: orthographic top view of the L corner, robot layer hidden */
+window.__stage='starting the top view';
+const insetR=renderer.stub?renderer:makeR({canvas:document.getElementById('inset'),antialias:LOW?false:true});let insetOK=!insetR.stub;insetR.outputEncoding=THREE.sRGBEncoding;insetR.toneMapping=THREE.ACESFilmicToneMapping;
+const IS=21*MM,ic=pcb(4,2,0);const icam=new THREE.OrthographicCamera(-IS,IS,IS,-IS,0.01,1);icam.position.set(ic.x,ic.y,ic.z+0.3);icam.up.set(0,1,0);icam.lookAt(ic);icam.layers.set(0);
+ROBOT.forEach(o=>o.traverse(c=>c.layers.set(1)));cam.layers.enable(1);
+
+/* ================= UI ================= */
+window.__stage='building the controls';
+const $=id=>document.getElementById(id);
+let t=0,playing=true,speed=1,autoCam=true,lastQ=null,shown={};
+function fmt(v){v=Math.round(v*100)/100;return (v>=0?'+':'−')+Math.abs(v).toFixed(2);}
+function buildUI(){
+  const bar=$('bar');bar.querySelectorAll('div').forEach(d=>d.remove());
+  comp.phases.forEach((p,i)=>{const d=document.createElement('div');d.style.flex=(p.t1-p.t0);d.innerHTML=`${i+1} ${p.name}<small>${(p.t1-p.t0).toFixed(1)} s</small>`;d.title=p.name;bar.insertBefore(d,$('head'));p.el=d;});
+  const rows=[];let ph='';comp.segs.forEach(g=>{const s=g.s;if(s.phase!==ph){ph=s.phase;rows.push(`<tr class="ph"><td colspan="5">${esc(ph)}</td></tr>`);}
+    let tg='';if(s.act==='move')tg=`${esc(s.ref)} + [${(s.p||[]).join(', ')}]`;else if(s.act==='rel')tg=`Δ [${(s.p||[]).join(', ')}]`;else if(s.act==='guarded')tg=`until ${esc(s.until)}, max ${s.max} mm`;else if(s.act==='grip')tg=s.grip==='close'?`width ${2*CAP.r} mm`:`width ${OPEN} mm`;else tg=s.measure?`estimate ${esc(s.measure)}`:'';
+    rows.push(`<tr data-i="${g.i}"><td class="n">${g.i+1}</td><td>${esc(s.name)}</td><td class="hide-s">${esc(s.act)}</td><td class="n">${tg}</td><td class="n">${(+s.dur).toFixed(1)}</td></tr>`);});
+  $('stepRows').innerHTML=rows.join('');
+  $('stepRows').querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{seek(comp.segs[+r.dataset.i].t0+0.001);view.scrollIntoView({behavior:'smooth',block:'nearest'});});
+  $('eTrue').textContent=`${fmt(comp.e[0])}, ${fmt(comp.e[1])} mm`;
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function srcText(P){return `{\n "inHandOffset": [${P.inHandOffset.join(', ')}],\n "steps": [\n  ${P.steps.map(s=>JSON.stringify(s)).join(',\n  ')}\n ]\n}`;}
+function load(P){comp=compile(P);buildSeeds();lastQ=null;buildUI();t=Math.min(t,comp.T-0.01);}
+$('apply').onclick=()=>{try{const P=JSON.parse($('src').value);if(!Array.isArray(P.steps)||!P.steps.length)throw Error('steps must be a non-empty list');if(!Array.isArray(P.inHandOffset))P.inHandOffset=[0,0];prog=P;load(prog);t=0;$('msg').className='';$('msg').textContent=`Compiled ${P.steps.length} steps, ${comp.T.toFixed(1)} s.`;}catch(err){$('msg').className='err';$('msg').textContent='Not applied: '+err.message;}};
+$('rand').onclick=()=>{const r=()=>+(Math.random()*3.4-1.2).toFixed(2);prog.inHandOffset=[r(),r()];$('src').value=srcText(prog);load(prog);t=0;$('msg').className='';$('msg').textContent=`New offset ${fmt(prog.inHandOffset[0])}, ${fmt(prog.inHandOffset[1])} mm.`;};
+$('reset').onclick=()=>{prog=JSON.parse(JSON.stringify(DEFAULT));$('src').value=srcText(prog);load(prog);t=0;$('msg').textContent='Default program restored.';};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+$('speed').onchange=e=>speed=+e.target.value;
+$('autoCam').onclick=()=>{autoCam=!autoCam;$('autoCam').classList.toggle('on',autoCam);};
+controls.addEventListener('start',()=>{if(autoCam){autoCam=false;$('autoCam').classList.remove('on');}});
+function seek(x){t=Math.max(0,Math.min(comp.T-0.001,x));lastQ=null;}
+const barEl=$('bar');barEl.onpointerdown=e=>{const r=barEl.getBoundingClientRect();seek((e.clientX-r.left)/r.width*comp.T);};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();$('play').click();}});
+
+/* force plot */
+const fc=$('force');
+function drawForce(){const W=fc.clientWidth,H=fc.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(fc.width!==W*dpr){fc.width=W*dpr;fc.height=H*dpr;}const g=fc.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.body),ink=cs.color,mute=cs.getPropertyValue('--mute').trim()||'#888',blue=getComputedStyle($('eEst')).color;
+  const y0=H*0.5,k=(H*0.42)/7,X=s=>s/comp.T*W;g.strokeStyle=mute;g.globalAlpha=.4;g.lineWidth=1;g.beginPath();g.moveTo(0,y0);g.lineTo(W,y0);g.stroke();g.globalAlpha=1;
+  comp.phases.forEach(p=>{g.fillStyle=mute;g.globalAlpha=.15;g.fillRect(X(p.t0),0,1,H);g.globalAlpha=1;});
+  [[0,'#e4002b',1.6],[1,blue,1.6],[2,ink,2.4]].forEach(([ax,c,lw])=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();for(let i=0;i<=W;i+=1){const s=i/W*comp.T,f=forceAt(s)[ax];const y=y0-f*k;i?g.lineTo(i,y):g.moveTo(i,y);}g.stroke();});
+  g.fillStyle=ink;g.fillRect(X(t)-1,0,2,H);g.font='12px Archivo,sans-serif';g.fillStyle=mute;g.fillText('+7 N',4,12);g.fillText('−7 N',4,H-4);}
+
+/* ================= FRAME ================= */
+function shotPose(name){const s=SHOTS[name],o=refW(s.ref);return {p:o.clone().add(V(...s.pos).multiplyScalar(MM)),q:o.clone().add(V(...s.tgt).multiplyScalar(MM))};}
+function camAt(t){const K=comp.cams;let cur=shotPose(K[0]?K[0].shot:'overview');let prev=cur;for(const k of K){if(t<k.t0)break;const tgt=shotPose(k.shot);const a=mj(Math.min(1,(t-k.t0)/(k.t1-k.t0)));prev=cur;cur={p:prev.p.clone().lerp(tgt.p,a),q:prev.q.clone().lerp(tgt.q,a)};if(a<1)break;}return cur;}
+let sceneBg=null,frameN=0;
+function themeColors(){const v=getComputedStyle(view).backgroundColor;scene.background=new THREE.Color(v);}
+function update(){
+  const st=tcpAt(t),g=st.g;
+  if(!(t>=0))t=0;const seed=lastQ||seeds[Math.max(0,Math.min(seeds.length-1,Math.round(t/0.1)))];const q=ik(st.p,seed,lastQ?6:30);lastQ=q;
+  const T=fk(q);for(let i=1;i<=6;i++){L[i].matrix.copy(T[i]);L[i].matrixWorldNeedsUpdate=true;}URJ.forEach((j,i)=>j.rotation.z=q[i]);
+  setGrip(st.w);
+  const cs=capState(t);cap.position.copy(cs.p);
+  const E=estAt(t),est=E.v;
+  const gp=st.p.clone().add(V(est[0]*MM,est[1]*MM,-CAP.grip*MM));
+  const showBelief=cs.attached&&t>comp.phases[0].t1-0.2&&(cs.p.z-PCB_W[2])/MM>CAP.leg-0.5;
+  ghost.visible=showBelief&&(cs.p.z-PCB_W[2])<0.06;ghost.position.copy(gp);
+  const sx=E.k[0]?0.25:2.5,sy=E.k[1]?0.25:2.5;
+  const holeErr=Math.hypot((cs.p.x-PCB_W[0])/MM-HOLE[0],(cs.p.y-PCB_W[1])/MM-HOLE[1]);
+  const ok=holeErr<0.2;dotM.color.set(ok?0x0b8a46:0xe4002b);
+  [-1,1].forEach((s,i)=>{const ex=gp.x+s*PITCH/2*MM,ey=gp.y;ells[i].position.set(ex,ey,PCB_W[2]+0.06*MM);ells[i].scale.set((sx+0.3)*MM,(sy+0.3)*MM,1);ellR[i].position.copy(ells[i].position);ellR[i].scale.copy(ells[i].scale);
+    ells[i].visible=ellR[i].visible=ghost.visible;dots[i].position.set(cs.p.x+s*PITCH/2*MM,cs.p.y,PCB_W[2]+0.1*MM);dots[i].visible=cs.attached&&ghost.visible;});
+  let fl=null;comp.contacts.forEach(c=>{if(t>=c.t-0.05&&t<c.t+0.7)fl=c;});
+  flash.visible=!!fl;if(fl){const a=(t-fl.t+0.05)/0.75,r=(1.5+5*a)*MM;flash.position.copy(fl.pt);flash.scale.set(r,r,r);flash.material.opacity=1-a;flash.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),fl.axis===0?V(1,0,0):V(0,1,0));}
+  if(autoCam){const c=camAt(t);cam.position.copy(c.p);controls.target.copy(c.q);cam.lookAt(c.q);}
+  /* HUD */
+  const pi=comp.phases.findIndex(p=>t<p.t1),P=comp.phases[pi<0?comp.phases.length-1:pi];
+  if(shown.ph!==P.name){shown.ph=P.name;$('phName').textContent=P.name;$('phNum').textContent=`${comp.phases.indexOf(P)+1} / ${comp.phases.length}`;$('phText').textContent=PHASE_TEXT[P.name]||'';comp.phases.forEach(p=>p.el.classList.toggle('cur',p===P));}
+  if(shown.st!==g.i){shown.st=g.i;$('stName').textContent=(glErr?'3D view unavailable in this browser (WebGL is off). ':'')+`Step ${g.i+1}: ${g.s.name}`;document.querySelectorAll('#stepRows tr[data-i]').forEach(r=>r.classList.toggle('cur',+r.dataset.i===g.i));}
+  $('eEst').textContent=`${E.k[0]?fmt(est[0]):'?'}, ${E.k[1]?fmt(est[1]):'?'} mm`;
+  const near=(cs.attached||t>=comp.detachT)&&holeErr<10;
+  $('legErr').innerHTML=near?`${holeErr.toFixed(2)} <small>mm ${ok?'· aligned':'· would miss the holes'}</small>`:`– <small>${cs.attached?'in transit':'not yet grasped'}</small>`;
+  $('legErr').style.color=near?(ok?'var(--green)':'var(--red)'):'';
+  $('head').style.left=(t/comp.T*100)+'%';
+}
+function resize(){const W=view.clientWidth,H=view.clientHeight;renderer.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<1?50:35;cam.updateProjectionMatrix();
+  const s=$('inset'),w=s.clientWidth;insetR.setPixelRatio(Math.min(2,devicePixelRatio||1));insetR.setSize(w,w,false);}
+const ro=new ResizeObserver(resize);ro.observe(view);ro.observe($('inset'));
+const fails={};
+function step(n,f){try{f();}catch(e){fails[n]=(fails[n]||0)+1;if(fails[n]===1)__report(n,e);}}
+function render(){
+  if(frameN++%60===0)step('reading theme colours',themeColors);
+  step('computing the robot pose',update);if(!autoCam)controls.update();
+  step('drawing the 3D view',()=>renderer.render(scene,cam));
+  if(insetOK)step('drawing the top view',()=>{try{insetR.render(scene,icam);}catch(e){insetOK=false;throw e;}});
+  const W=view.clientWidth,H=view.clientHeight,far=cam.position.distanceTo(controls.target)>0.6;
+  TAGS.forEach(o=>{const v=o.p.clone().project(cam);const vis=v.z<1&&v.x>-1&&v.x<1&&v.y>-0.9&&v.y<0.95&&(o.t==='Feeder'||o.t==='Tray on support'?far:!far);o.el.style.display=vis?'':'none';if(vis){o.el.style.left=((v.x+1)/2*W)+'px';o.el.style.top=((1-v.y)/2*H)+'px';}});
+  step('drawing the force plot',drawForce);}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(playing){t+=dt*speed;if(t>=comp.T){t=0;lastQ=null;}}render();}
+const qs=new URLSearchParams(location.search);
+window.__stage='compiling the step program';
+$('src').value=srcText(prog);load(prog);window.__stage='sizing the view';resize();window.__stage='running';
+
+/* ================= RANDOMISED EPISODES ================= */
+const N_EP=600;let epSeed=7,eps=[];
+function rng(seed){let s=seed%2147483647||1;return ()=>(s=s*16807%2147483647)/2147483647;}
+function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function runEpisodes(){const r=rng(epSeed),sO=+$('sOff').value,sP=+$('sPl').value,dD=+$('sDia').value,comp=$('sComp').checked;
+  eps=[...Array(N_EP)].map(()=>{const e=[gauss(r)*sO,gauss(r)*sO],pr=gauss(r)*sP,pt=gauss(r)*sP,dR=r()*dD/2-(comp?dD/4:0),n=[gauss(r)*0.02,gauss(r)*0.02];
+    return {e,open:[e[0],e[1]],cal:[pr+dR+n[0],pt+dR+n[1]]};});}
+const mag=v=>Math.hypot(v[0],v[1]);
+const pct=(a,q)=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];};
+function drawTraining(){const tol=+$('sTol').value;
+  $('oOff').textContent=(+$('sOff').value).toFixed(1)+' mm';$('oPl').textContent=(+$('sPl').value).toFixed(2)+' mm';$('oDia').textContent='+'+(+$('sDia').value).toFixed(2)+' mm';$('oTol').textContent=tol.toFixed(2)+' mm';
+  const okO=eps.filter(p=>mag(p.open)<tol).length/eps.length,okC=eps.filter(p=>mag(p.cal)<tol).length/eps.length;
+  $('vOpen').textContent=Math.round(okO*100)+'%';$('vCal').textContent=Math.round(okC*100)+'%';$('bOpen').style.width=okO*100+'%';$('bCal').style.width=okC*100+'%';
+  const mo=eps.map(p=>mag(p.open)),mc=eps.map(p=>mag(p.cal));
+  $('mOpen').textContent=pct(mo,.5).toFixed(2)+' mm';$('mCal').textContent=pct(mc,.5).toFixed(2)+' mm';$('pCal').textContent=pct(mc,.95).toFixed(2)+' mm';
+  const bx=eps.reduce((a,p)=>a+p.cal[0],0)/eps.length,by=eps.reduce((a,p)=>a+p.cal[1],0)/eps.length;$('bias').textContent=`${fmt(bx)}, ${fmt(by)} mm`;
+  $('trTitle').textContent=`Touching K1 and T1 lifts first-try insertion from ${Math.round(okO*100)}% to ${Math.round(okC*100)}% over ${eps.length} simulated episodes`;
+  $('epInfo').textContent=`seed ${epSeed}`;
+  const sv=$('scatSvg'),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const R=3.2,m=28,sc=(Math.min(W,H)-2*m)/(2*R),cx=W/2,cy=H/2,X=v=>cx+v*sc,Y=v=>cy-v*sc;
+  let g='';for(let k=-3;k<=3;k++){g+=`<line x1="${X(k)}" y1="${m-10}" x2="${X(k)}" y2="${H-m+10}" stroke="var(--hair)"/><line x1="${m-10}" y1="${Y(k)}" x2="${W-m+10}" y2="${Y(k)}" stroke="var(--hair)"/>`;if(k)g+=`<text x="${X(k)}" y="${H-8}" text-anchor="middle">${k}</text><text x="8" y="${Y(k)+4}">${k}</text>`;}
+  g+=`<text x="${W-m}" y="${cy-8}" text-anchor="end">x error, mm</text><text x="${cx+8}" y="${m-12}">y error, mm</text>`;
+  g+=eps.map((p,i)=>`<circle cx="${X(p.open[0]).toFixed(1)}" cy="${Y(p.open[1]).toFixed(1)}" r="2.6" fill="var(--mute)" fill-opacity=".45" data-i="${i}"/>`).join('');
+  g+=eps.map((p,i)=>`<circle cx="${X(p.cal[0]).toFixed(1)}" cy="${Y(p.cal[1]).toFixed(1)}" r="2.2" fill="var(--blue)" fill-opacity=".8" data-i="${i}"/>`).join('');
+  g+=`<circle cx="${cx}" cy="${cy}" r="${tol*sc}" fill="none" stroke="var(--green)" stroke-width="2"/><text x="${X(tol*0.75)+6}" y="${Y(-tol*0.75)+14}" style="fill:var(--green)">hole clearance</text>`;
+  g+=`<circle id="selDot" r="7" fill="none" stroke="var(--red)" stroke-width="2" cx="-20" cy="-20"/>`;
+  sv.innerHTML=g;sv._map={X,Y,sc,cx,cy};}
+['sOff','sPl','sDia','sComp'].forEach(id=>$(id).oninput=$(id).onchange=()=>{runEpisodes();drawTraining();});$('sTol').oninput=drawTraining;
+$('rerun').onclick=()=>{epSeed=(epSeed*48271)%2147483647;runEpisodes();drawTraining();};
+$('scatSvg').onclick=ev=>{const sv=$('scatSvg'),r=sv.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top,M=sv._map;if(!M)return;
+  let best=null,bd=1e9;eps.forEach((p,i)=>['open','cal'].forEach(k=>{const d=Math.hypot(M.X(p[k][0])-mx,M.Y(p[k][1])-my);if(d<bd){bd=d;best={i,k};}}));if(!best||bd>14)return;
+  const p=eps[best.i],sel=sv.querySelector('#selDot');sel.setAttribute('cx',M.X(p[best.k][0]));sel.setAttribute('cy',M.Y(p[best.k][1]));
+  const ofs=[Math.max(-1.4,Math.min(3,p.e[0])),Math.max(-1.4,Math.min(3,p.e[1]))].map(v=>+v.toFixed(2));prog.inHandOffset=ofs;$('src').value=srcText(prog);load(prog);t=0;playing=true;$('play').textContent='Pause';
+  $('msg').className='';$('msg').textContent=`Replaying episode ${best.i+1}: offset ${fmt(ofs[0])}, ${fmt(ofs[1])} mm.`;view.scrollIntoView({behavior:'smooth',block:'start'});};
+const tro=new ResizeObserver(drawTraining);tro.observe($('scat'));
+runEpisodes();
+
+/* ================= COLLISION CHECK: sweeps the whole episode ================= */
+function samples(m){const g=m.geometry,P=[];g.computeBoundingBox();const bb=g.boundingBox;
+  if(g.type==='CylinderGeometry'){const r=g.parameters.radiusTop,h=g.parameters.height;for(let k=0;k<=4;k++)for(const f of [0,0.6,1])for(let a=0;a<(f?10:1);a++){const th=a/10*Math.PI*2;P.push(V(f*r*Math.cos(th),-h/2+k*h/4,f*r*Math.sin(th)));}}
+  else if(g.type!=='BoxGeometry'){const pa=g.attributes.position,st=Math.max(1,Math.floor(pa.count/300));for(let i=0;i<pa.count;i+=st)P.push(V(pa.getX(i),pa.getY(i),pa.getZ(i)));}
+  else for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)for(let k=0;k<=4;k++)P.push(V(bb.min.x+(bb.max.x-bb.min.x)*i/4,bb.min.y+(bb.max.y-bb.min.y)*j/4,bb.min.z+(bb.max.z-bb.min.z)*k/4));return P;}
+window.__collide=(dt=0.02)=>{const keepPlay=playing;playing=false;
+  scene.updateMatrixWorld(true);
+  const obs=[];scene.children.forEach(o=>{if(o.name&&(o.isMesh||o.isGroup)&&o!==cap){obs.push({n:o.name,b:new THREE.Box3().setFromObject(o)});}});
+  const parts=[];ROBOT.forEach(m=>m.traverse(c=>{if(c.isMesh){let a=c,inG=false;while(a){if(a===G){inG=true;break;}a=a.parent;}parts.push({m:c,n:inG?(c.name||'gripper'):'UR5 arm',P:samples(c)});};}));
+  cap.traverse(c=>{if(c.isMesh)parts.push({m:c,n:'carried capacitor',P:samples(c),cap:true});});
+  const hits={};let minTip=1e9,minTipAt=0;const w=V(0,0,0);
+  for(let tt=0;tt<comp.T;tt+=dt){seek(tt);update();scene.updateMatrixWorld(true);const cs=capState(tt);
+    parts.forEach(p=>{if(p.cap&&!cs.attached)return;const bb=new THREE.Box3().setFromObject(p.m);
+      obs.forEach(o=>{if(p.cap&&(o.n==='pcb'||o.n==='feeder'||o.n==='tray'))return;            // leads are meant to enter the board and the foam
+        const B=o.b.clone().expandByScalar(p.cap?-0.00005:0.0);if(!bb.intersectsBox(B))return;
+        let depth=0;p.P.forEach(q=>{w.copy(q).applyMatrix4(p.m.matrixWorld);if(B.containsPoint(w)){const d=Math.min(w.x-B.min.x,B.max.x-w.x,w.y-B.min.y,B.max.y-w.y,w.z-B.min.z,B.max.z-w.z);depth=Math.max(depth,d);}});
+        if(depth>0){const k=p.n+' × '+o.n;const h=hits[k]||(hits[k]={part:p.n,obstacle:o.n,from:tt,to:tt,depthMm:0});h.to=tt;h.depthMm=Math.max(h.depthMm,+(depth/MM).toFixed(2));}});
+      if(p.n==='custom fingertip'||p.n==='pad'){const b=new THREE.Box3().setFromObject(p.m);const z=(b.min.z-PCB_W[2])/MM;if(Math.abs(b.min.x-PCB_W[0])<0.06&&Math.abs(b.min.y-PCB_W[1])<0.06&&z<minTip){minTip=z;minTipAt=tt;}}});}
+  playing=keepPlay;return {hits:Object.values(hits).map(h=>({...h,from:+h.from.toFixed(2),to:+h.to.toFixed(2),step:segAt(h.from).s.name})),lowestFingertipAboveBoardMm:+minTip.toFixed(1),at:+minTipAt.toFixed(2)};};
+$('coll').onclick=()=>{$('msg').className='';$('msg').textContent='Sweeping the episode every 20 ms…';setTimeout(()=>{const r=window.__collide(0.02);const tt=t;
+  if(!r.hits.length){$('msg').textContent=`No collisions: gripper, arm and capacitor stay clear of every part except the planned touches. Lowest fingertip ${r.lowestFingertipAboveBoardMm} mm above the board.`;}
+  else{$('msg').className='err';$('msg').textContent='Collisions: '+r.hits.map(h=>`${h.part} × ${h.obstacle} in "${h.step}" (${h.from}–${h.to} s, ${h.depthMm} mm deep)`).join('; ');}
+  seek(0);playing=true;$('play').textContent='Pause';},30);};
+window.__T=()=>comp.T;window.__F=t=>forceAt(t);window.__C=()=>({attachT:comp.attachT,detachT:comp.detachT});
+window.__seek=x=>{seek(x);playing=false;$('play').textContent='Play';render();};
+window.__cam=(x,y,z,a,b,c)=>{autoCam=false;cam.position.set(x,y,z);controls.target.set(a,b,c);cam.lookAt(controls.target);render();};
+window.__q=()=>lastQ;
+if(qs.has('t'))window.__seek(+qs.get('t'));
+requestAnimationFrame(loop);
+})();
+</script>
