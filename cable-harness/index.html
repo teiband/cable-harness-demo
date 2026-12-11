@@ -158,7 +158,7 @@ textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,Consola
   <div>
     <h2>Fingertips, contact and cavity</h2>
     <p>Wire: 0.5 mm² FLRY, 1.8 mm over the insulation, 600 mm long, with a socket contact crimped on each end. The contact is 14.5 mm long: a 2.8 mm square box with a locking lance on top, then the conductor and insulation crimps.</p>
-    <p>Fingertips: the stock 2F-85 pad is replaced by a short plate with a 6 mm wide nose that reaches 16.6 mm below it. The lowest 4 mm of each nose, beside the wire, is only 1.0 mm thick, so a closed or 2.6 mm open gripper clears the wires already latched in the neighbouring cavities (4.2 mm pitch). Each nose has a 0.4 mm deep V-groove along the wire, so the closed fingers centre the 1.8 mm wire. The noses grip the insulation just behind the crimp; their front faces form a shoulder that pushes on the back of the insulation crimp, so the insertion force goes into the contact and not through the soft wire.</p>
+    <p>Fingertips: the stock 2F-85 pad is replaced by a simple parallel jaw, 10 mm along the wire, that reaches 16.6 mm below the pad. The inner faces of the two jaws are flat from top to tip, so the same jaws also hold a part with a plain parallel grasp. Only the outer side is chamfered: the lowest 4 mm of each jaw, beside the wire, is 1.0 mm thick, so a closed or 2.6 mm open gripper clears the wires already latched in the neighbouring cavities (4.2 mm pitch). A round groove, 0.4 mm deep, runs along the wire through each jaw near its tip, so the closed jaws centre the 1.8 mm wire. The jaws grip the insulation just behind the crimp; their front faces push on the back of the insulation crimp, so the insertion force goes into the contact and not through the soft wire.</p>
     <p>Housing: a 2 × 4 receptacle with 4.2 mm pitch. The cavity is 3.3 mm wide for the 2.8 mm contact and has only a 0.35 mm lead-in, so the tip finds the hole by itself only if it lands within 0.2 mm of the axis. The wrist camera measures the contact in the fingers to about 0.3 mm, so the robot touches the entry face with 1.5 N and, if the tip is not in, runs a spiral search (0.15 mm per turn, 2.5 turns per second, up to 1.2 mm) with a 1° wiggle about the contact tip until the tip drops in. Wires go into the bottom row first, then the top row. The lance is anchored near the contact tip and its free end points back toward the wire. From 11.4 mm insertion a ramp in the cavity presses it flat; at 13.9 mm its free end passes the latch shoulder and springs up behind it, so a pull pushes the lance end against the shoulder. That is the click: the force drops from about 3.8 N to 0.7 N. The contact then seats on its front stop at 14.5 mm, and the robot stops the push at 4.5 N. A gentle 3 N pull test proves that the lance has latched. All contact forces stay below 5 N.</p>
   </div>
   <div>
@@ -210,7 +210,7 @@ function cycle(k){const S=[],grp=`Wire ${k+1}`,first=k===0;
   add(Object.assign({rob:"A", phase:"Pick end A", name:"Estimate contact A pose and roll", act:"detect", target:"endA", dur:1.4},first?{cam:"feeder"}:{}));
   add({rob:"A", phase:"Pick end A", name:"Open fingers to 12 mm", act:"grip", width:12, dur:0.4});
   add({rob:"A", phase:"Pick end A", name:"Pre-grasp 40 mm out, tilted to the contact roll", act:"move", ref:"endA", p:[0,0,40], dur:1.2, cam:"graspA"});
-  add({rob:"A", phase:"Pick end A", name:"Descend, noses beside the wire", act:"move", ref:"endA", p:[0,0,0], dur:0.9});
+  add({rob:"A", phase:"Pick end A", name:"Descend, jaws beside the wire", act:"move", ref:"endA", p:[0,0,0], dur:0.9});
   add({rob:"A", phase:"Pick end A", name:"Close on the wire behind the crimp", act:"grip", width:"wire", dur:0.6});
   add({rob:"A", phase:"Pull out", name:"Pull 40 mm straight out, turning the gripper upright", act:"move", ref:"endA", p:[40,0,15], upright:true, dur:1.0});
   add({rob:"A", phase:"Pull out", name:"Pull the wire out, about 0.5 m, inside housing A", act:"move", ref:"outlet", p:[360,-260,287], rot:-35, dur:3.2, cam:"pull"});
@@ -250,12 +250,12 @@ const DEFAULT = {
    wiggle about the contact tip (degrees, Hz), approach and settle times */
 const SEARCH={capture:0.2, pitch:0.15, rps:2.5, rmax:1.2, wiggle:1.0, hz:4, approach:0.35, settle:0.2, touchN:1.5};
 const PHASE_TEXT = {
-  "Pick end A":"The feeder's drive rollers have pushed contact A out of the wire guide. The contact comes out turned about the wire axis by up to ±45°. Robot A brings its RealSense D405 close over the contact and estimates the contact position and its roll angle. It opens to 12 mm and approaches tilted by that roll, so the noses sit either side of the wire and the contact is held square to the fingers. Then it closes: the V-grooves centre the wire, and the nose fronts end 0.5 mm behind the insulation crimp. Because the grasp follows the roll, contact A arrives at the housing with its lance pointing up.",
+  "Pick end A":"The feeder's drive rollers have pushed contact A out of the wire guide. The contact comes out turned about the wire axis by up to ±45°. Robot A brings its RealSense D405 close over the contact and estimates the contact position and its roll angle. It opens to 12 mm and approaches tilted by that roll, so the jaws sit either side of the wire and the contact is held square to the fingers. Then it closes: the grooves centre the wire, and the jaw fronts end 0.5 mm behind the insulation crimp. Because the grasp follows the roll, contact A arrives at the housing with its lance pointing up.",
   "Pull out":"Robot A pulls the wire out of the guide, first straight, then up and toward the robots. It stays on the inner side of housing A, so the wire never runs over or around fixture A. The drive rollers turn with the wire, so it slides out without drag and cannot snag. When the tail reaches the grasp window, the feeder's presenter pin closes on contact B. Meanwhile robot B moves its camera over the tail.",
   "Pick end B":"The presenter pin clamps contact B and lifts it 12 mm out of the guide, so the tail stands free and the noses do not touch the rail. Robot B brings its camera close, estimates the contact pose and its roll (again up to ±45°), and grasps the wire right behind the crimp, tilted to that roll. The pin lets go and drops back, and robot B lifts the tail out. Now each robot holds one end and the wire hangs slack between them.",
   "Transfer":"Both robots carry their contact to a point 25 mm in front of its cavity (robot B to housing B for wires 1 to 3, to housing C for wires 4 to 6), while the feeder pushes the next wire into the guide. Each wrist camera then measures the housing pose (it is shifted and turned a little in every episode) and where the contact sits in the fingers. The next moves use these measurements.",
   "Insert":"Both robots insert at the same time. Each moves the tip onto the cavity entry with 1.5 N. The camera estimate is only good to about 0.3 mm, so the tip often lands on the face beside the hole: the robot then runs a spiral search (0.15 mm per turn) with a 1° wiggle about the tip until the tip drops in. It pushes along the axis, still wiggling at first; the force rises to about 3.8 N on the lance ramp and falls when the lance clicks in. The push stops at 4.5 N, a 3 N pull test checks the latch, and the fingers open to only 2.6 mm, which clears the neighbouring wires.",
-  "Done":"The Y-shaped harness is complete: six wires start in housing A, three of them end in housing B and three in housing C. In every housing the bottom row is filled first, so the noses never reach over a wire that is already in. Each 600 mm wire spans about 410 mm with slack."
+  "Done":"The Y-shaped harness is complete: six wires start in housing A, three of them end in housing B and three in housing C. In every housing the bottom row is filled first, so the jaws never reach over a wire that is already in. Each 600 mm wire spans about 410 mm with slack."
 };
 /* Camera shots, mm in the frame of a named feature (world axes, origin at the feature).
    tipA, tipB, cavA and cavB follow the wire that each robot works on. */
@@ -670,7 +670,7 @@ const EZ=(r,p,y)=>new THREE.Euler(r,p,y,'ZYX');
 function urdfJ(parent,xyz,rpy,axis){const o=new THREE.Object3D();o.position.set(...xyz);o.rotation.copy(EZ(...rpy));parent.add(o);const m=new THREE.Object3D();m.userData.axis=V(...(axis||[0,0,1]));o.add(m);return m;}
 const CPL=0.0139;                                      // coupling height
 const PADB={x:0.022,y:0.00635,z:0.0375};               // stock 2F-85 inner_finger_pad box (robotiq_arg2f_85_model_macro.xacro)
-const NOSE={len:6, tip:1.0, tipH:4.1, below:16.6, wireUp:1.6};   // custom fingertip nose (mm): along the wire, slim tip thickness and height, reach below the plate, wire centre above the nose bottom
+const NOSE={len:10, front:3, tip:1.0, tipH:4.1, below:16.6, wireUp:1.6};   // parallel jaw (mm): length along the wire, front edge ahead of the grip point, tip thickness, slim tip height, reach below the plate, wire centre above the jaw bottom
 const PLATE_Z=6;                                       // the custom plate ends 6 mm past the stock pad centre; the nose hangs below it
 const ROB={};
 function makeRobot(R){
@@ -707,39 +707,30 @@ function buildTips(Rb){setTheta(Rb,0);Rb.rqBase.updateMatrixWorld(true);
   Object.entries(Rb.FG).forEach(([sd,f])=>{const g=new THREE.Group();f.pad.add(g);
     const qp=new THREE.Quaternion();f.pad.getWorldQuaternion(qp);const qb=new THREE.Quaternion();Rb.rqBase.getWorldQuaternion(qb);g.quaternion.copy(qp.invert().multiply(qb));
     const pp=V(0,0,0).applyMatrix4(f.pad.matrixWorld).applyMatrix4(_inv.copy(Rb.rqBase.matrixWorld).invert());const inward=pp.y>0?-1:1;
-    /* collision proxies (invisible boxes that follow the part's outline), used by the collision check */
+    /* collision proxies (invisible boxes that follow the jaw's outline), used by the collision check */
     const add=(sx,sy,sz,x,y,z,nm)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(sx*MM,sy*MM,sz*MM),tipMat);me.position.set(x*MM,y*MM,z*MM);me.visible=false;me.name=nm||'fingertip';g.add(me);Rb.rp(me);return me;};
-    const T=PADB.y/MM,top=-PADB.z/MM/2;
-    add(22,T,PADB.z/MM/2+PLATE_Z,0,0,(top+PLATE_Z)/2,'fingertip plate');
+    const T=PADB.y/MM,top=-PADB.z/MM/2,L=NOSE.len,xc=NOSE.front-L/2;
     const ni=T/2+NOSE_IN/MM,web=NOSE_IN/MM+1.0,wh=NOSE.below-NOSE.tipH,bot=PLATE_Z+NOSE.below;
-    add(NOSE.len,web,wh,0,inward*(ni-web/2),PLATE_Z+wh/2,'fingertip web');
-    add(NOSE.len,NOSE.tip,NOSE.tipH,0,inward*(ni-NOSE.tip/2),PLATE_Z+wh+NOSE.tipH/2,'fingertip nose');
-    /* visible part: ONE fingertip per finger, a plate on the finger face that narrows into a nose and bends in towards the wire.
-       a) front profile (y inward, z out of the gripper) extruded 6 mm along the wire */
+    add(L,ni+T/2,PADB.z/MM/2+PLATE_Z,xc,inward*(ni-T/2)/2,(top+PLATE_Z)/2,'fingertip plate');
+    add(L,web,wh,xc,inward*(ni-web/2),PLATE_Z+wh/2,'fingertip web');
+    add(L,NOSE.tip,NOSE.tipH,xc,inward*(ni-NOSE.tip/2),PLATE_Z+wh+NOSE.tipH/2,'fingertip nose');
+    /* visible part: ONE simple parallel jaw per finger. Its inner face is one flat plane from the pad down to the tip, so the two jaws
+       hold a part flat between them; only the outer side is chamfered so the tip stays slim. A round groove runs along the wire
+       through the whole jaw, near the tip: the two half-grooves close round the wire. Profile (y inward, z out of the gripper), extruded along the wire. */
     const fp=new THREE.Shape(),Y=y=>y*MM,Z=z=>z*MM;
-    fp.moveTo(Y(-T/2),Z(top));fp.lineTo(Y(T/2),Z(top));fp.lineTo(Y(T/2),Z(PLATE_Z-7));
-    fp.quadraticCurveTo(Y(ni),Z(PLATE_Z-4),Y(ni),Z(PLATE_Z+1));fp.lineTo(Y(ni),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(PLATE_Z+wh));
-    fp.quadraticCurveTo(Y(ni-web),Z(PLATE_Z+wh-0.6),Y(ni-web),Z(PLATE_Z+wh-2.2));fp.lineTo(Y(ni-web),Z(PLATE_Z+2));
-    fp.quadraticCurveTo(Y(ni-web),Z(PLATE_Z-2),Y(-T/2),Z(PLATE_Z-4));fp.lineTo(Y(-T/2),Z(top));
-    const ex=sh=>new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:10});
-    /* map: shape (a,b), extrusion c in [0,1] -> part coordinates */
-    const remap=(G,fn)=>{const P=G.attributes.position;for(let j=0;j<P.count;j++){const r=fn(P.getX(j),P.getY(j),P.getZ(j));P.setXYZ(j,r[0],r[1],r[2]);}G.computeVertexNormals();return G;};
-    const fG=remap(ex(fp),(a,b,c)=>[(c-0.5)*NOSE.len*MM,inward*a,b]);                  // front profile, 6 mm along the wire
-    /* b) side profile (x along the wire, z out of the gripper), extruded through the plate thickness: the 22 mm plate tapers into the nose */
-    const sp=new THREE.Shape(),hx=11,hn=NOSE.len/2;
-    sp.moveTo(Y(-hx),Z(top));sp.lineTo(Y(hx),Z(top));sp.lineTo(Y(hx),Z(PLATE_Z-6));sp.quadraticCurveTo(Y(hx),Z(PLATE_Z-1),Y(hn),Z(PLATE_Z+1.5));
-    sp.lineTo(Y(-hn),Z(PLATE_Z+1.5));sp.quadraticCurveTo(Y(-hx),Z(PLATE_Z-1),Y(-hx),Z(PLATE_Z-6));sp.lineTo(Y(-hx),Z(top));
-    const sG=remap(ex(sp),(a,b,c)=>[a,inward*(c-0.5)*T*MM,b]);
+    const zg=bot-NOSE.wireUp,rg=WIRE.d/2+0.05,yc=ni+W_WIRE/2,dg=Math.sqrt(Math.max(rg*rg-(W_WIRE/2)**2,0)),dep=rg-W_WIRE/2;
+    fp.moveTo(Y(-T/2),Z(top));fp.lineTo(Y(ni),Z(top));fp.lineTo(Y(ni),Z(zg-dg));
+    for(let j=1;j<16;j++){const a=-Math.asin(dg/rg)+j/16*2*Math.asin(dg/rg);fp.lineTo(Y(yc-rg*Math.cos(a)),Z(zg+rg*Math.sin(a)));}
+    fp.lineTo(Y(ni),Z(zg+dg));fp.lineTo(Y(ni),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(bot));
+    fp.lineTo(Y(ni-web),Z(PLATE_Z+wh));fp.lineTo(Y(ni-web),Z(PLATE_Z));fp.lineTo(Y(-T/2),Z(PLATE_Z-3));fp.lineTo(Y(-T/2),Z(top));
+    const G=new THREE.ExtrudeGeometry(fp,{depth:1,bevelEnabled:false,curveSegments:4});
+    const P=G.attributes.position;for(let j=0;j<P.count;j++){const a=P.getX(j),b=P.getY(j),c=P.getZ(j);P.setXYZ(j,(NOSE.front-L+c*L)*MM,inward*a,b);}
+    G.computeVertexNormals();
     const tipG=new THREE.Group();tipG.name='fingertip';g.add(tipG);
-    const tm=tipMat.clone();tm.side=THREE.DoubleSide;
-    [fG,sG].forEach(G=>{const m=new THREE.Mesh(G,tm);m.castShadow=true;tipG.add(m);});
-    /* mounting: a 1.5 mm locating tongue sunk into the finger's pad seat, and two M3 cap screws through the plate into the finger's pad holes */
-    const tg=new THREE.Mesh(new THREE.BoxGeometry(12*MM,1.5*MM,24*MM),tipMat);tg.position.set(0,-inward*(T/2+0.75)*MM,(top+12+2)*MM);tipG.add(tg);
-    [-12.5,-2.5].forEach(zz=>{const sc=new THREE.Mesh(new THREE.CylinderGeometry(2.6*MM,2.6*MM,0.4*MM,20),mat.anod);sc.position.set(0,inward*(T/2+0.05)*MM,zz*MM);tipG.add(sc);
-      const hx2=new THREE.Mesh(new THREE.CylinderGeometry(1.25*MM,1.25*MM,0.5*MM,6),M(0x050505));hx2.position.set(0,inward*(T/2+0.1)*MM,zz*MM);tipG.add(hx2);
-      const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5*MM,1.5*MM,(T+5)*MM,12),mat.anod);sh.position.set(0,-inward*2*MM,zz*MM);tipG.add(sh);});
-    /* groove line on the inner face of the nose */
-    const gl=new THREE.Mesh(new THREE.BoxGeometry(NOSE.len*MM+0.0006,0.3*MM,0.9*MM),M(0x0d1a26));gl.position.set(0,(inward*ni+inward*0.1)*MM,(PLATE_Z+NOSE.below-NOSE.wireUp)*MM);g.add(gl);});}
+    const tm=tipMat.clone();tm.side=THREE.DoubleSide;const jm=new THREE.Mesh(G,tm);jm.castShadow=true;tipG.add(jm);
+    /* mounting: a 1.5 mm locating tongue in the finger's pad seat, and two M3 cap screws through the jaw into the finger's pad holes */
+    const tg=new THREE.Mesh(new THREE.BoxGeometry(12*MM,1.5*MM,24*MM),tipMat);tg.position.set(xc*MM,-inward*(T/2+0.75)*MM,(top+12+2)*MM);tipG.add(tg);
+    [-12.5,-2.5].forEach(zz=>{const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5*MM,1.5*MM,(T+5)*MM,12),mat.anod);sh.position.set(xc*MM,-inward*2*MM,zz*MM);tipG.add(sh);});});}
 buildTips(ROB.A);buildTips(ROB.B);
 /* RealSense D405 on a bracket behind the gripper (on the wire side), tilted to look past the fingertips */
 const D405={w:0.042,h:0.042,t:0.023,y:-0.08,z:0.095,FOVY:2*Math.atan(Math.tan(29*DEG)/2),ASP:Math.tan(43.5*DEG)/Math.tan(29*DEG)};   // insets show the centre of the image at 2x
@@ -892,7 +883,7 @@ function drawSection(R){const g=sc.getContext('2d'),W=sc.width,H=sc.height;g.cle
   const lift=(LANCE.rise-rampU);g.strokeStyle=clicked?green:onRamp?amber:ink;g.lineWidth=3;g.beginPath();g.moveTo(cx(LANCE.hinge),Z(1.4));g.lineTo(cx(LT),Z(1.4+lift));g.stroke();   // hinge near the tip, free end toward the wire
   g.fillStyle=WIRE_CSS[kw];g.fillRect(cx(30),Z(0.9),(30-14.5)*k,1.8*k);
   const del=comp.delta[R][kw]||0,a=comp.ev.attach[R][kw],rl=comp.ev.release[R][kw],held=a!=null&&t>=a&&(rl==null||t<rl);
-  if(held){g.fillStyle='rgba(61,111,158,.55)';g.fillRect(cx(14.7+del+NOSE.len),Z(NOSE.below-NOSE.wireUp),NOSE.len*k,NOSE.below*k);g.fillStyle=mute;g.fillText('fingertip nose (beside the wire)',cx(14.7+del+NOSE.len)-60,Z(NOSE.below-NOSE.wireUp+0.8));}
+  if(held){g.fillStyle='rgba(61,111,158,.55)';g.fillRect(cx(14.7+del+NOSE.len),Z(NOSE.below-NOSE.wireUp),NOSE.len*k,NOSE.below*k);g.fillStyle=mute;g.fillText('jaw (beside the wire)',cx(14.7+del+NOSE.len)-60,Z(NOSE.below-NOSE.wireUp+0.8));}
   g.fillStyle=ink;g.font='700 24px Archivo,sans-serif';
   const jam=I&&I.jam&&t>=I.t0,searching=I&&I.tA!=null&&t>=I.tA&&t<I.tPush&&!I.jam;
   let txt=!ds?`contact ${R} not near its cavity`:jam?`not found, ${lat.toFixed(2)} mm off the axis`:searching?`spiral search: tip ${lat.toFixed(2)} mm off the hole axis`:clicked?(d>=DEPTH.seat-0.01?'latched and seated':'clicked'):onRamp?`lance on the ramp, ${(rampU).toFixed(2)} mm deflected`:d>0.01?`sliding in, ${d.toFixed(1)} mm`:d>-0.01?`touching the entry, ${lat.toFixed(2)} mm off the axis`:`${(-d).toFixed(1)} mm before the entry`;
