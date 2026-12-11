@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bimanual Electrical Cabinet Assembly: DIN Rail, Devices and Push-in Wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical proof-of-concept shown to colleagues
+   IDEA a simulation episode viewer: live scene, phase timeline, two wrist-camera views and the step program that drives both robots
+   PICTURE a cabinet lying on its back between two UR5e: ducts already in, DIN rail, breaker and contactor, three ferruled wires
+   COLOUR white ground, black ink, signal red for robot A, amber for robot B, blue for perception, green for done
+   TYPE Archivo wide 800 for titles, Archivo for text
+   LAYOUT laptop: viewport left, readout column right, timeline under both, step table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#62666c,#a3a7ad);--rule:light-dark(#111111,#f1f1f1);--hair:light-dark(#dcdfe3,#2c2f33);--soft:light-dark(#f3f4f6,#17191c);--red:#e4002b;--blue:light-dark(#1f5fd6,#5b93ff);--green:light-dark(#0b8a46,#2fcf7c);--amber:light-dark(#b86e00,#ffb02e);--scene:light-dark(#e9ecef,#1b1e22)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+header{padding-block:22px 14px;border-bottom:4px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.back{font-size:14px;color:var(--mute)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:18px 0}
+.view{position:relative;height:min(70vh,720px);min-height:380px;background:var(--scene);overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.phase{position:absolute;left:16px;top:14px;pointer-events:none;max-width:70%}
+.phase b{display:block;font-size:clamp(22px,2.6vw,34px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.05}
+.phase span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.phase .num{font-size:15px;color:var(--red);font-weight:700}
+.tag{position:absolute;font-size:12px;font-weight:600;padding:2px 6px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-left:2px solid var(--ink);white-space:nowrap;pointer-events:none;transform:translate(8px,-50%)}
+.tag.a{border-color:var(--red)}
+.tag.b{border-color:var(--amber)}
+.camctl{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:7px 12px;min-height:38px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg)}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{border-top:2px solid var(--ink);padding-top:8px}
+.card h2{font-size:15px;font-weight:700;margin:0 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-variant-numeric:tabular-nums;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.big{font-size:22px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0}
+.fig{position:relative;height:190px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.wc{width:100%;aspect-ratio:16/9.35;display:block;background:#000}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;margin-top:10px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}}
+.tl{padding-block:14px 6px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center}
+.bar{position:relative;display:flex;height:46px;cursor:pointer;user-select:none}
+.bar div{border-left:1.5px solid var(--bg);background:var(--soft);font-size:13px;font-weight:600;padding:4px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}
+.bar div.cur{background:var(--ink);color:var(--bg)}
+.bar div small{display:block;font-weight:400;opacity:.75}
+.head{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);pointer-events:none}
+.design{padding-block:30px 8px;border-top:4px solid var(--rule);margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.design h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0 0 8px}
+.design p{margin:0 0 10px;color:var(--mute);max-width:70ch}
+#sect{width:100%;aspect-ratio:16/9;display:block;background:var(--soft)}
+.steps{padding-block:22px 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.steps h2{font-size:22px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;margin:0 0 4px}
+.steps p{margin:0 0 12px;color:var(--mute);max-width:70ch}
+.scroll{overflow-x:auto}
+table.prog{border-collapse:collapse;width:100%;font-size:14px}
+.prog th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+.prog td{border-bottom:1px solid var(--hair);padding:6px 8px;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.rob{font-weight:800;white-space:nowrap}
+td.rob.A{color:var(--red)}td.rob.B{color:var(--amber)}
+.prog tbody tr{cursor:pointer}
+.prog tbody tr:hover{background:var(--soft)}
+tr.cur td{background:color-mix(in srgb,var(--red) 12%,transparent)}
+tr.ph td{border-bottom:none;padding-top:14px;font-weight:700;cursor:default}
+tr.ph:hover{background:none}
+code{font-size:13px}
+textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--soft);border:1.5px solid var(--ink);padding:10px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#msg{font-size:13px;color:var(--mute)}
+#msg.err{color:var(--red)}
+.note{font-size:13px;color:var(--mute)}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ab .big.A{color:var(--red)}.ab .big.B{color:var(--amber)}
+.depth{height:8px;background:var(--soft);position:relative;margin-top:4px}
+.depth i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.depth b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--green)}
+#map{width:100%;display:block;margin-top:10px;background:var(--soft)}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.steps,.design{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.view{height:62vh;min-height:320px}.tl{grid-template-columns:auto auto}.bar{grid-column:1/-1}.bar div small{display:none}.bar div{font-size:11px;padding:4px 3px}.prog th,.prog td{padding:5px 4px;font-size:13px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Bimanual cabinet assembly: DIN rail, devices and push-in wiring</h1>
+  <p>Simulated episode with two UR5e on either side of a wall-mount cabinet that lies on its back, front up, with its wiring ducts already fitted. Robot A sets a DIN rail while robot B screws it down. Each robot snaps a device onto the rail: a 3-pole circuit breaker (A) and a 3-pole contactor (B). Then three ferruled wires connect the breaker outputs to the contactor inputs: A pushes the first ferrule into a push-in terminal, both robots lay the wire through the ducts, and B pushes in the second ferrule.</p>
+</header>
+
+<div class="main">
+  <div>
+    <div class="view" id="view">
+      <canvas id="c" aria-label="3D view of the bimanual cabinet assembly cell"></canvas>
+      <div class="phase"><span class="num" id="phNum">DIN rail</span><b id="phName">Loading</b><span id="stName">Loading the scene</span><span id="ldMsg">Loading the UR5e and 2F-85 models…</span></div>
+      <div id="tags"></div>
+      <div id="err" hidden style="position:absolute;left:16px;right:16px;bottom:16px;background:#fff;color:#b00020;border:2px solid #e4002b;padding:10px 12px;font-size:14px;z-index:5;overflow-wrap:anywhere"></div>
+      <div class="camctl"><button id="autoCam" class="on" title="Camera follows the step program">Auto camera</button></div>
+    </div>
+    <div class="tl">
+      <button id="play" aria-label="Play or pause">Pause</button>
+      <select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      <div class="bar" id="bar"><span class="head" id="head"></span></div>
+    </div>
+    <div class="under">
+    <div class="card">
+      <h2>Progress</h2>
+      <div class="ab">
+        <div><div class="big A" id="stA">A <small>–</small></div><div class="depth"><i id="dA"></i><b style="left:100%"></b></div><div class="note" id="txA">ferrule depth –</div></div>
+        <div><div class="big B" id="stB">B <small>–</small></div><div class="depth"><i id="dB"></i><b style="left:100%"></b></div><div class="note" id="txB">ferrule depth –</div></div>
+      </div>
+      <canvas id="map" width="640" height="420" aria-label="Top view of the mounting plate with ducts, rail, devices and wires"></canvas>
+      <p class="note" style="margin:8px 0 0">Top view of the mounting plate, cabinet top edge up. Grey: wiring ducts, cover off. Wires are drawn where the simulation has them; a filled terminal is a seated ferrule. Bar: ferrule depth in its push-in terminal, 0 to 8 mm (seated).</p>
+    </div>
+    <div class="card">
+      <h2>Force along the tool axis, at each wrist</h2>
+      <div class="fig"><canvas id="force"></canvas></div>
+      <div class="legend"><span><i style="background:var(--red)"></i>robot A</span><span><i style="background:var(--amber)"></i>robot B</span><span><i style="background:var(--blue)"></i>screw torque, right axis</span><span><i style="background:var(--green)"></i>snap or seat</span><span>push positive, pull negative</span></div>
+    </div>
+    </div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>What happens now</h2>
+      <div id="phText" style="min-height:6.6em"></div>
+    </div>
+    <div class="card">
+      <h2>Wrist camera A, RealSense D405 <small style="font-weight:400;color:var(--mute)">centre, 2×</small></h2>
+      <canvas id="wcA" class="wc" width="560" height="327"></canvas>
+    </div>
+    <div class="card">
+      <h2>Wrist camera B, RealSense D405 <small style="font-weight:400;color:var(--mute)">centre, 2×</small></h2>
+      <canvas id="wcB" class="wc" width="560" height="327"></canvas>
+      <div class="legend" style="margin-top:6px"><span><i style="background:var(--blue)"></i>detected feature</span><span><i style="background:var(--green)"></i>target</span></div>
+    </div>
+    <div class="card">
+      <h2>This episode (randomised)</h2>
+      <dl class="kv" id="rnd"></dl>
+    </div>
+  </aside>
+</div>
+
+<section class="design">
+  <div>
+    <h2>Ferrule, push-in terminal and ducts</h2>
+    <p>Wires: 1.5 mm² single-core flexible (H07V-K, 3.0 mm over the insulation) in the phase colours brown, black and grey, each cut to its route length plus 60 mm and fitted with an insulated ferrule on both ends: an 8 mm pin and a 6 mm collar, 14 mm in all. A ferrule is round, so the camera only needs its position, not a roll angle.</p>
+    <p>Fingertips: the same one-piece wire fingertips as in the cable harness cell, with the groove opened up to 0.8 mm for the thicker wire. The noses grip the insulation just behind the collar, and their fronts push on the back of the collar, so the push goes into the ferrule. Opened to 4 mm, the two 6 mm long noses form a short slot the wire slides through, so the hand can run along the wire and draw it down into a duct. The same fingers hold the rail by its lips, the devices by their sides and the screwdriver by its gripping block.</p>
+    <p>Push-in terminal: a funnel 3.6 mm wide at the face narrows to the 2.0 mm conductor opening, so the tip finds the hole by itself within about 0.5 mm of the axis. The wrist camera measures the terminal and the ferrule in the fingers to about 0.3 mm, and if the tip lands on the face the robot runs a spiral search (0.2 mm per turn). At 2.5 mm depth the pin meets the clamp spring and pushes it open: the force rises to about 14 N, then the pin slides on under the spring at about 9 N until the collar seats on the funnel at 8 mm, where the robot stops at 20 N. A 10 N pull test proves that the spring bites. These forces are typical of push-in terminals for this size, not values from one datasheet.</p>
+    <p>Ducts: slotted wiring duct 25 × 40 mm, cover off, in a frame around the rail: one duct above it, one below and one down each side. The horizontal ducts butt into the vertical ones, so a wire passes from one into the other at a corner. A wire leaves a duct between two fingers. In the simulation a wire that has been drawn below the duct top stays in the channel (the comb fingers and friction hold it) but can still slide along it.</p>
+  </div>
+  <div>
+    <div class="row" style="margin:0 0 8px"><button id="secA" class="on">Robot A, breaker</button><button id="secB">Robot B, contactor</button></div>
+    <canvas id="sect" width="1120" height="630" aria-label="Section through the push-in terminal, the ferrule and the fingertip"></canvas>
+    <p class="note">Section through the target push-in terminal of the chosen robot, to scale. Drag the timeline to see the clamp spring open and the ferrule seat.</p>
+  </div>
+</section>
+
+<section class="steps">
+  <div>
+    <h2>Step program</h2>
+    <p>The whole animation is compiled from this list. Each step belongs to robot A or B, or to the wire feeder (F). A robot runs its own steps one after another; a step with <code>wait</code> also waits until the step with that <code>id</code> has finished, so the robots hand work over to each other. Waypoints are in mm in the frame of a named feature. With <code>what</code> the waypoint places a held part (<code>rail</code>, <code>mcb</code>, <code>con</code>), the screwdriver bit (<code>bit</code>) or the ferrule tip (<code>tip</code>) instead of the gripper. Click a row to jump to it.</p>
+    <div class="scroll"><table class="prog">
+      <thead><tr><th>#</th><th>Robot</th><th>Step</th><th class="hide-s">Action</th><th>Target</th><th>s</th></tr></thead>
+      <tbody id="stepRows"></tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Edit the program</h2>
+    <p>Change offsets, durations, forces or the camera shot per step, then apply. Actions: <code>move</code>, <code>rel</code>, <code>home</code>, <code>grip</code> (with <code>obj</code> to take or let go of a part), <code>detect</code>, <code>place</code> (guarded move onto the plate), <code>snap</code> (tip the device down onto the rail until it clicks), <code>pickscrew</code>, <code>drive</code> (screw in to a torque), <code>insert</code> (with <code>search: "spiral"</code>), <code>pulltest</code>, <code>trace</code> (run along the wire with the fingers open a few mm, to a route point, <code>depth</code> mm below the duct top; <code>back</code> names the point it comes from, <code>tilt</code> leans the hand about the wire, <code>over: true</code> lifts over the duct fingers first), <code>lead</code> (hold the free wire end above a route point so the length still to be laid runs straight from the laying point to the hand; with <code>lay: true</code> it runs along the duct and hangs straight down, so the wire drops in as the hand moves), <code>p</code> offsets a route point in cabinet axes (mm), and for the feeder <code>feed</code> and <code>present</code>. Route points along each wire: <code>D1</code> (lower duct below the breaker terminal), <code>L1</code>, <code>C1</code> (lower right corner), <code>V1</code>, <code>C2</code> (upper right corner), <code>D2</code> (upper duct above the contactor terminal). <code>pitch</code> tips the gripper about its closing axis, <code>rot</code> turns it about the vertical. <code>seed</code> sets the randomisation: where the rail and the devices lie in their nests, the hole positions in the plate, how each device ends up on the rail, the wire stiffness, how far each wire end sticks out, where the ferrule sits in the fingers and every camera error.</p>
+    <textarea id="src" spellcheck="false" aria-label="Step program as JSON"></textarea>
+    <div class="row"><button id="apply">Apply</button><button id="reroll">New random episode</button><button id="reset">Reset</button><button id="coll">Check collisions</button><span id="msg"></span></div>
+  </div>
+</section>
+<p class="note" style="padding-bottom:28px">Robot models: UR5e visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-85 meshes and finger kinematics from ROS-Industrial robotiq (BSD, © 2013 ROS-Industrial), converted to vertex lists for this page, with custom wire fingertips in place of the stock pads. Wrist cameras: Intel RealSense D405 modelled to its datasheet (42 × 42 × 23 mm); simplified shape, not the vendor's CAD. The cabinet, ducts, DIN rail, breaker, contactor, screwdriver, wire feeder and nests are generic designs for this demo, not any vendor's product. <a href="../">All simulations</a></p>
+</div>
+
+<script>
+window.__stage="loading the 3D library";
+window.__report=function(where,e){var el=document.getElementById("err");if(!el)return;var m=(e&&(e.message||e))+"";if(el.dataset.n>3)return;el.dataset.n=(+el.dataset.n||0)+1;el.hidden=false;el.textContent+=(el.textContent?" | ":"")+"Error while "+where+": "+m;try{console.error(e)}catch(_){}};
+window.addEventListener("error",function(ev){window.__report(window.__stage,ev.error||ev.message);});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+(function(){
+if(!window.THREE||!THREE.OrbitControls){document.getElementById("stName").textContent="The 3D library did not load. Reload the page to try again.";return;}
+/* ================= THE STEP PROGRAM (edit here or in the page) =================
+   Units: mm, degrees, newtons and seconds. Groups: DIN rail, Devices, Wire 1 to 3, Done. */
+const NWIRE=3;
+const PH=['L1','L2','L3'];
+function railGroup(){const S=[],add=o=>S.push(Object.assign({group:"DIN rail"},o));
+  add({rob:"A", phase:"Pick the DIN rail", name:"Wrist camera over the rail nest", act:"move", ref:"railPick", p:[-30,0,90], dur:2.6, cam:"overview"});
+  add({rob:"B", phase:"Pick the DIN rail", name:"To the screwdriver holder", act:"move", ref:"driverPick", p:[0,0,60], dur:2.4});
+  add({rob:"A", phase:"Pick the DIN rail", name:"Locate the rail in its nest", act:"detect", target:"railPick", dur:1.2, cam:"magazine"});
+  add({rob:"A", phase:"Pick the DIN rail", name:"Open fingers to 45 mm", act:"grip", width:45, dur:0.4});
+  add({rob:"A", phase:"Pick the DIN rail", name:"Pre-grasp 40 mm above the rail", act:"move", ref:"railPick", p:[0,0,40], dur:1.0});
+  add({rob:"A", phase:"Pick the DIN rail", name:"Descend, noses beside the lips", act:"move", ref:"railPick", p:[0,0,0], dur:0.8});
+  add({rob:"A", phase:"Pick the DIN rail", name:"Close on the rail lips", act:"grip", width:35, obj:"rail", dur:0.5});
+  add({rob:"A", phase:"Set the rail", name:"Lift the rail out of the nest", act:"move", ref:"railPick", p:[0,0,70], dur:0.9});
+  add({rob:"B", phase:"Pick the DIN rail", name:"Open fingers to 30 mm", act:"grip", width:30, dur:0.4});
+  add({rob:"B", phase:"Pick the DIN rail", name:"Descend onto the gripping block", act:"move", ref:"driverPick", p:[0,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the DIN rail", name:"Close on the screwdriver block", act:"grip", width:20, obj:"driver", dur:0.5});
+  add({rob:"B", phase:"Pick the DIN rail", name:"Lift the screwdriver out of the holder", act:"move", ref:"driverPick", p:[0,0,130], dur:1.2});
+  add({rob:"A", phase:"Set the rail", name:"Carry the rail over the cabinet", act:"move", what:"rail", ref:"railSeat", p:[0,0,120], dur:2.6, cam:"rail"});
+  add({rob:"B", phase:"Set the rail", name:"Bit over the screw presenter", act:"move", what:"bit", ref:"screwPick", p:[0,0,25], dur:1.8});
+  add({rob:"A", phase:"Set the rail", name:"Locate the two tapped holes", act:"detect", target:"railSeat", dur:1.3});
+  add({rob:"B", phase:"Set the rail", name:"Bit onto the screw head", act:"move", what:"bit", ref:"screwPick", p:[0,0,0], dur:0.7});
+  add({rob:"B", phase:"Set the rail", name:"Magnetic bit takes screw 1", act:"pickscrew", obj:"s1", dur:0.4});
+  add({rob:"B", phase:"Set the rail", name:"Lift screw 1 out of the presenter", act:"move", what:"bit", ref:"screwPick", p:[0,0,30], dur:0.6});
+  add({rob:"A", phase:"Set the rail", name:"Lower the rail to 3 mm above the plate", act:"move", what:"rail", ref:"railSeat", p:[0,0,3], dur:1.4});
+  add({rob:"A", id:"railDown", phase:"Set the rail", name:"Set it down, slots over the holes, hold 10 N", act:"place", what:"rail", ref:"railSeat", p:[0,0,0], N:10, dur:0.7});
+  add({rob:"B", wait:"railDown", phase:"Screw the rail", name:"Screw 1 over the right hole", act:"move", what:"bit", ref:"hole1", p:[0,0,30], dur:2.2, cam:"screw"});
+  add({rob:"B", id:"screw1", phase:"Screw the rail", name:"Drive screw 1, stop at 2.0 Nm", act:"drive", ref:"hole1", turns:10, Nm:2.0, N:25, dur:2.6});
+  add({rob:"A", wait:"screw1", phase:"Screw the rail", name:"Open, the screw now holds the rail", act:"grip", width:45, obj:"rail", dur:0.4});
+  add({rob:"A", id:"railFree", phase:"Screw the rail", name:"Lift off and clear the left end", act:"rel", p:[-60,0,140], dur:1.1});
+  add({rob:"B", phase:"Screw the rail", name:"Lift the bit", act:"rel", p:[0,0,40], dur:0.5});
+  add({rob:"B", phase:"Screw the rail", name:"Back to the screw presenter", act:"move", what:"bit", ref:"screwPick", p:[0,0,25], dur:1.8});
+  add({rob:"B", phase:"Screw the rail", name:"Bit onto the screw head", act:"move", what:"bit", ref:"screwPick", p:[0,0,0], dur:0.6});
+  add({rob:"B", phase:"Screw the rail", name:"Magnetic bit takes screw 2", act:"pickscrew", obj:"s2", dur:0.4});
+  add({rob:"B", phase:"Screw the rail", name:"Lift screw 2 out of the presenter", act:"move", what:"bit", ref:"screwPick", p:[0,0,30], dur:0.6});
+  add({rob:"A", phase:"Screw the rail", name:"Back to home", act:"home", dur:1.8});
+  add({rob:"B", wait:"railFree", phase:"Screw the rail", name:"Screw 2 over the left hole", act:"move", what:"bit", ref:"hole2", p:[0,0,30], dur:2.4, cam:"screw2"});
+  add({rob:"B", id:"screw2", phase:"Screw the rail", name:"Drive screw 2, stop at 2.0 Nm", act:"drive", ref:"hole2", turns:10, Nm:2.0, N:25, dur:2.6});
+  add({rob:"B", phase:"Screw the rail", name:"Lift the bit", act:"rel", p:[0,0,60], dur:0.6});
+  return S;}
+function devGroup(){const S=[],add=o=>S.push(Object.assign({group:"Devices"},o));
+  add({rob:"A", phase:"Pick the devices", name:"Wrist camera over the breaker nest", act:"move", ref:"mcbPick", p:[-30,0,110], dur:1.8, cam:"devices"});
+  add({rob:"B", phase:"Pick the devices", name:"Screwdriver back over its holder", act:"move", ref:"driverPick", p:[0,0,130], dur:2.2});
+  add({rob:"A", phase:"Pick the devices", name:"Locate the circuit breaker", act:"detect", target:"mcbPick", dur:1.2});
+  add({rob:"A", phase:"Pick the devices", name:"Open fingers to 70 mm", act:"grip", width:70, dur:0.4});
+  add({rob:"A", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"mcbPick", p:[0,0,40], dur:0.9});
+  add({rob:"A", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"mcbPick", p:[0,0,0], dur:0.8});
+  add({rob:"A", phase:"Pick the devices", name:"Close on the breaker sides", act:"grip", width:54, obj:"mcb", dur:0.5});
+  add({rob:"A", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"mcbPick", p:[0,0,60], dur:0.8});
+  add({rob:"B", phase:"Pick the devices", name:"Lower the screwdriver into the holder", act:"move", ref:"driverPick", p:[0,0,0], dur:1.2});
+  add({rob:"B", phase:"Pick the devices", name:"Let go of the screwdriver", act:"grip", width:30, obj:"driver", dur:0.4});
+  add({rob:"B", phase:"Pick the devices", name:"Lift off", act:"rel", p:[0,0,60], dur:0.6});
+  add({rob:"B", phase:"Pick the devices", name:"Swing round in front of the base", act:"home", dur:1.4});
+  add({rob:"B", phase:"Pick the devices", name:"Wrist camera over the contactor nest", act:"move", ref:"conPick", p:[-30,0,110], dur:1.4});
+  add({rob:"B", phase:"Pick the devices", name:"Locate the contactor", act:"detect", target:"conPick", dur:1.2});
+  add({rob:"B", phase:"Pick the devices", name:"Open fingers to 62 mm", act:"grip", width:62, dur:0.4});
+  add({rob:"B", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"conPick", p:[0,0,40], dur:0.9});
+  add({rob:"B", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"conPick", p:[0,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the devices", name:"Close on the contactor sides", act:"grip", width:45, obj:"con", dur:0.5});
+  add({rob:"B", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"conPick", p:[0,0,60], dur:0.8});
+  add({rob:"A", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0,0,40], pitch:12, dur:2.4, cam:"snap"});
+  add({rob:"A", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"mcbSeat", dur:1.0});
+  add({rob:"A", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
+  add({rob:"A", id:"mcbOn", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"mcb", ref:"mcbSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
+  add({rob:"A", phase:"Snap onto the rail", name:"Let go of the breaker", act:"grip", width:70, obj:"mcb", dur:0.4});
+  add({rob:"A", phase:"Snap onto the rail", name:"Lift off", act:"rel", p:[0,0,80], dur:0.7});
+  add({rob:"A", phase:"Snap onto the rail", name:"Back to home", act:"home", dur:1.6});
+  add({rob:"B", wait:"mcbOn", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0,0,40], pitch:12, dur:2.4});
+  add({rob:"B", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"conSeat", dur:1.0});
+  add({rob:"B", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
+  add({rob:"B", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"con", ref:"conSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
+  add({rob:"B", phase:"Snap onto the rail", name:"Let go of the contactor", act:"grip", width:62, obj:"con", dur:0.4});
+  add({rob:"B", phase:"Snap onto the rail", name:"Lift off", act:"rel", p:[0,0,80], dur:0.7});
+  return S;}
+function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Object.assign({group:grp},o)),w=PH[k];
+  if(!first)add({rob:"F", wait:`tailB${k-1}`, phase:"Pick the wire", name:`Feeder pushes wire ${k+1} into the guide`, act:"feed", dur:2.0});
+  add({rob:"A", phase:"Pick the wire", name:"Wrist camera close over ferrule A", act:"move", ref:"endA", p:[-45,0,65], dur:first?2.4:2.6, cam:"feeder"});
+  add({rob:"A", phase:"Pick the wire", name:"Locate ferrule A", act:"detect", target:"endA", dur:1.2});
+  add({rob:"A", phase:"Pick the wire", name:"Open fingers to 12 mm", act:"grip", width:12, dur:0.4});
+  add({rob:"A", phase:"Pick the wire", name:"Pre-grasp 40 mm above", act:"move", ref:"endA", p:[0,0,40], dur:1.0});
+  add({rob:"A", phase:"Pick the wire", name:"Descend, noses beside the wire", act:"move", ref:"endA", p:[0,0,0], dur:0.8});
+  add({rob:"A", phase:"Pick the wire", name:"Close on the wire behind the collar", act:"grip", width:"wire", dur:0.6});
+  add({rob:"A", phase:"Pick the wire", name:"Pull 40 mm straight out", act:"move", ref:"endA", p:[40,0,12], dur:0.9});
+  add({rob:"A", id:`pull${k}`, phase:"Pick the wire", name:"Pull the wire out of the guide, up and to the left", act:"move", ref:"pull", p:[0,0,0], dur:3.0, cam:"pull"});
+  add({rob:"B", wait:`pull${k}`, phase:"Pick the wire", name:"Wrist camera close over ferrule B", act:"move", ref:"endB", p:[-45,0,65], dur:first?1.2:0.8});
+  add({rob:"B", phase:"Pick the wire", name:"Locate ferrule B", act:"detect", target:"endB", dur:1.2, cam:"graspB"});
+  add({rob:"F", wait:`pull${k}`, phase:"Pick the wire", name:"Presenter clamps ferrule B and lifts it 12 mm", act:"present", dur:0.8});
+  add({rob:"B", phase:"Pick the wire", name:"Open fingers to 12 mm", act:"grip", width:12, dur:0.4});
+  add({rob:"B", phase:"Pick the wire", name:"Pre-grasp 40 mm above", act:"move", ref:"endB", p:[0,0,40], dur:1.0});
+  add({rob:"B", phase:"Pick the wire", name:"Descend onto the presented tail", act:"move", ref:"endB", p:[0,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the wire", name:"Close on the wire, feeder lets go", act:"grip", width:"wire", dur:0.6});
+  add({rob:"B", id:`tailB${k}`, phase:"Pick the wire", name:"Lift the tail out of the guide", act:"move", ref:"endB", p:[0,0,60], dur:0.9});
+  add({rob:"B", id:`highB${k}`, phase:"Pick the wire", name:"Lift the tail high, so the wire hangs clear of the cabinet", act:"move", ref:"endB", p:[0,-40,330], dur:1.4});
+  add({rob:"B", id:`holdB${k}`, phase:"Insert ferrule A", name:"Carry the end over the cabinet to the front right", act:"move", ref:"holdB", p:[0,0,0], dur:2.4, cam:"both"});
+  add({rob:"A", wait:`highB${k}`, phase:"Insert ferrule A", name:"Carry ferrule A high over the breaker", act:"move", what:"tip", ref:"termA", p:[-70,0,250], dur:2.4});
+  add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before breaker terminal ${2*k+2}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
+  add({rob:"A", phase:"Insert ferrule A", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termA", dur:1.2, cam:"insA"});
+  add({rob:"A", phase:"Insert ferrule A", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termA", p:[-3,0,0], dur:1.1});
+  add({rob:"A", phase:"Insert ferrule A", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
+  add({rob:"A", phase:"Insert ferrule A", name:"Pull test, 10 N", act:"pulltest", N:10, dur:0.9});
+  add({rob:"A", id:`insA${k}`, phase:"Insert ferrule A", name:"Open to 4 mm: the wire now runs free between the noses", act:"grip", width:4, dur:0.4});
+  add({rob:"A", id:`aD1${k}`, phase:"Lay the wire", name:"Slide back along the wire, over the finger tips and down into the lower duct", act:"trace", ref:"D1", back:"T1", depth:7, over:true, dur:1.8, cam:"route"});
+  add({rob:"B", wait:`insA${k}`, id:`bC1${k}`, phase:"Lay the wire", name:"Hold the end high above the lower duct", act:"lead", ref:"L1", from:"D1", slack:0, dur:1.8});
+  add({rob:"A", wait:`bC1${k}`, id:`aL1${k}`, phase:"Lay the wire", name:"Run along the lower duct, the wire slides through the fingers", act:"trace", ref:"L1", back:"D1", depth:7, dur:1.4});
+  add({rob:"B", wait:`bC1${k}`, id:`bV1${k}`, phase:"Lay the wire", name:"Hold the end above the lower right corner", act:"lead", ref:"C1", from:"L1", slack:0, dur:1.4});
+  add({rob:"A", wait:`bV1${k}`, id:`aC1${k}`, phase:"Lay the wire", name:"Into the lower right corner, start leaning the hand away from the wall", act:"trace", ref:"C1", back:"L1", depth:4, tilt:12, dur:1.2});
+  add({rob:"B", wait:`bV1${k}`, id:`bC2${k}`, phase:"Lay the wire", name:"Hold the end above the right duct", act:"lead", ref:"V1", from:"C1", slack:0, dur:1.2});
+  add({rob:"A", wait:`bC2${k}`, id:`aV1${k}`, phase:"Lay the wire", name:"Turn and run up the right duct, hand leaned away from the cabinet wall", act:"trace", ref:"V1", p:[0,-30,0], back:"C1", depth:3, tilt:17, dur:1.3});
+  add({rob:"B", wait:`bC2${k}`, id:`bC2b${k}`, phase:"Lay the wire", name:"Keep the free wire straight above the right duct", act:"lead", ref:"C2", p:[0,15,0], from:"V1", slack:0, dur:1.3});
+  add({rob:"A", wait:`bC2b${k}`, phase:"Lay the wire", name:"Open to 8 mm, the wire is free", act:"grip", width:8, dur:0.3});
+  add({rob:"A", id:`aOut${k}`, phase:"Lay the wire", name:"Lift off, inward and out of robot B's way", act:"rel", p:[-40,0,70], dur:0.7});
+  add({rob:"A", phase:"Lay the wire", name:"Back to home", act:"home", dur:1.8});
+  add({rob:"B", wait:`aOut${k}`, phase:"Lay the wire", name:"Lower the end over the corner: the wire drops into the right duct", act:"lead", lay:true, ref:"C2", from:"V1", slack:15, dur:1.3});
+  add({rob:"B", phase:"Lay the wire", name:"Carry the end along the upper duct to the contactor, the wire drops in", act:"lead", lay:true, ref:"D2", from:"C2", slack:15, dur:1.8});
+  add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 25 mm before contactor terminal ${2*k+1}`, act:"move", what:"tip", ref:"termB", p:[-25,0,30], dur:2.2, cam:"insB"});
+  add({rob:"B", phase:"Insert ferrule B", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termB", dur:1.2});
+  add({rob:"B", phase:"Insert ferrule B", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termB", p:[-3,0,0], dur:1.1});
+  add({rob:"B", phase:"Insert ferrule B", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
+  add({rob:"B", phase:"Insert ferrule B", name:"Pull test, 10 N", act:"pulltest", N:10, dur:0.9});
+  add({rob:"B", phase:"Insert ferrule B", name:"Open fingers to 4 mm", act:"grip", width:4, dur:0.4});
+  add({rob:"B", phase:"Insert ferrule B", name:"Lift off", act:"rel", p:[0,25,60], dur:0.8});
+  return S;}
+const DEFAULT = {
+  seed: 5,
+  steps: [].concat(railGroup(),devGroup(),...[...Array(NWIRE)].map((_,k)=>wireGroup(k)),[
+    {group:"Done", rob:"A", sync:true, phase:"Done", name:"Back to home", act:"home", dur:2.0, cam:"done"},
+    {group:"Done", rob:"B", phase:"Done", name:"Back to home", act:"home", dur:2.0},
+    {group:"Done", rob:"B", phase:"Done", name:"Three phases wired, breaker to contactor", act:"hold", dur:2.0}])
+};
+/* spiral search at the push-in funnel */
+const SEARCH={capture:0.5, pitch:0.2, rps:2.5, rmax:1.5, wiggle:1.0, hz:4, approach:0.35, settle:0.2, touchN:2.0};
+const PHASE_TEXT = {
+  "Pick the DIN rail":"Robot A looks into the rail nest with its RealSense D405, locates the 35 mm DIN rail (it lies a little shifted and turned in every episode) and grips it by its two lips. At the same time robot B takes the electric screwdriver out of its holder: the fingertip noses close on a gripping block on top of the tool.",
+  "Set the rail":"Robot A carries the rail over the cabinet wall. Its camera finds the two tapped M5 holes in the mounting plate, and A sets the rail down so that a slot lies over each hole, then holds it with 10 N. Robot B picks screw 1 from the presenter with the magnetic bit.",
+  "Screw the rail":"Robot B drives screw 1 through the right slot: it touches the hole, runs the screw down ten turns and stops when the torque reaches 2.0 Nm. With one screw in, the rail can no longer move, so robot A lets go and clears the way. B fetches screw 2 and drives it through the left slot.",
+  "Pick the devices":"Both robots fetch a device from the nests in front of the cabinet: robot A a 3-pole circuit breaker, robot B a 3-pole contactor. Each camera locates its device, and the fingers close on its sides. Robot B first puts the screwdriver back.",
+  "Snap onto the rail":"Each device goes onto the rail the way an electrician does it: tipped 12° so the hook on its back catches the top lip of the rail, then tipped down until the spring latch snaps behind the bottom lip, at about 30 N. Robot A goes first; robot B follows to the right of the breaker.",
+  "Pick the wire":"The feeder has pushed a pre-cut wire with a ferrule on each end out of its guide. Robot A locates ferrule A, grips the wire right behind the collar and pulls it out to the left. When the tail reaches the presenter, the pin clamps ferrule B and lifts it; robot B locates it and grips it the same way.",
+  "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a bottom terminal of the breaker, measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the push-in terminal. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
+  "Lay the wire":"Now the wire goes through the ducts: down into the lower duct, right to the corner, up the right duct and into the upper duct. Robot A opens its fingers to 4 mm and runs back along the wire, so the wire slides through the slot between the noses and is drawn down into the duct as the hand passes. Robot B keeps the free end ahead of A, with the length still to be laid running straight up to its hand, so nothing sags over a duct wall. In the right duct A leans its hand away from the cabinet wall. When A has left, B lowers the end over the upper right corner and carries it along the upper duct, and the last stretch drops in.",
+  "Insert ferrule B":"Robot B brings ferrule B out of the upper duct between two fingers to a top terminal of the contactor, measures terminal and ferrule and pushes it in the same way. Then both robots go back for the next wire.",
+  "Done":"The breaker outputs 2, 4 and 6 are wired to the contactor inputs 1, 3 and 5: brown, black and grey, each through the lower, right and upper ducts. The rail is screwed down at both ends and both devices sit on the rail."
+};
+/* camera shots: mm in the frame of a named feature (world axes, origin at the feature) */
+const SHOTS = {
+  overview:{ref:"cell", pos:[0,-1250,1100], tgt:[0,60,40]},
+  magazine:{ref:"railMag", pos:[260,-330,330], tgt:[0,20,0]},
+  rail:{ref:"cab", pos:[380,-640,700], tgt:[0,0,40]},
+  screw:{ref:"hole1", pos:[-60,-420,600], tgt:[-20,0,20]},
+  screw2:{ref:"hole2", pos:[60,-420,600], tgt:[-20,0,20]},
+  devices:{ref:"cell", pos:[0,-1000,800], tgt:[0,-60,40]},
+  snap:{ref:"cab", pos:[0,-300,520], tgt:[0,0,40]},
+  feeder:{ref:"outlet", pos:[-300,-260,260], tgt:[60,0,60]},
+  pull:{ref:"cell", pos:[-600,-900,800], tgt:[-80,120,150]},
+  graspB:{ref:"tipB", pos:[230,-250,230], tgt:[0,0,40]},
+  both:{ref:"cab", pos:[-250,-700,650], tgt:[0,0,60]},
+  insA:{ref:"termA", pos:[-110,-120,100], tgt:[0,0,0]},
+  route:{ref:"cab", pos:[300,-520,620], tgt:[60,0,20]},
+  insB:{ref:"termB", pos:[125,60,170], tgt:[0,-10,0]},
+  done:{ref:"cab", pos:[-300,-560,620], tgt:[0,0,30]}
+};
+
+/* ================= GEOMETRY (m, mm where noted) ================= */
+const MM=0.001, PI=Math.PI, DEG=PI/180;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mj=a=>a*a*a*(10-15*a+6*a*a);
+const BASES={A:{x:-0.45,y:0,z:0.012,yaw:PI/2},B:{x:0.45,y:0,z:0.012,yaw:PI/2}};   // on 12 mm base plates
+const HOME={A:{p:V(-0.27,-0.06,0.40),psi:0},B:{p:V(0.27,-0.06,0.40),psi:PI}};
+/* cabinet 440 x 340 x 200 lying on its back, door off; mounting plate 400 x 300 */
+const CAB={W:0.44,H:0.34,D:0.20,t:0.0015,foot:0.008};
+const ZPL=0.0245;                                   // top face of the mounting plate
+const PLATE={W:0.40,H:0.30,t:0.003};
+const DUCT={w:0.025,h:0.040,wall:0.0016,base:0.002,pitch:0.0125,slot:0.006,solid:0.010};
+const DUCTS=[{n:'lower',ax:'x',a0:-0.1625,a1:0.1625,c:-0.10},{n:'upper',ax:'x',a0:-0.1625,a1:0.1625,c:0.10},{n:'left',ax:'y',a0:-0.1375,a1:0.1375,c:-0.175},{n:'right',ax:'y',a0:-0.1375,a1:0.1375,c:0.175}];
+const RAILD={L:0.31,w:0.035,h:0.0075,web:0.025,t:0.001};
+const HOLE0=[V(0.135,0,0),V(-0.135,0,0)];          // tapped M5 holes under the rail ends (screw 1 right, screw 2 left)
+const LIP=7.5;                                      // device back (rail lip top) above the plate, mm
+/* devices: origin at the rail centreline on the lip plane; x along the rail, y to the cabinet top, z out of the plate (mm) */
+const DEV={mcb:{w:54,h:90,sh:40,fr:68,frH:44,x:-0.060,grip:55,side:-1,xs:[-18,0,18],label:'C16'},
+           con:{w:45,h:90,sh:40,fr:76,frH:50,x:0.075,grip:62,side:1,xs:[-13,0,13],label:'AC-3'}};
+const TERM={z:32,face:45};                          // push-in entries: 32 mm above the lip plane, on the end face 45 mm from the centre
+const FER={L:14,pin:8,pinD:1.7,colD:3.8};
+const WIRE={d:3.0,seg:6,sGrip:17.6};                // sGrip: grip centre to ferrule tip (collar 14 mm, 0.6 mm gap, half a 6 mm nose)
+const WIRE_COL=[0x6b3a1e,0x1e1e20,0x8b8e93], WIRE_CSS=['#6b3a1e','#1e1e20','#8b8e93'], WIRE_NAME=['brown','black','grey'];
+const W_WIRE=1.4;                                   // pad gap when closed on the 3.0 mm wire (two 0.8 mm grooves)
+const MARGIN=0.6;                                   // planned gap between nose front and collar
+const DEPTH={spring:2.5, open:4.5, seat:8.0};       // push-in: pin meets the clamp spring, spring fully open, collar seated
+/* wire feeder: guide along +x behind the cabinet, outlet at the left end */
+const RAIL={front:-0.20, y:0.30, z:0.09, end:0.76, saddle:0.05};
+const L0=35, SLIDE=150, LIFT=12, TAIL=360;          // tip A sticks out L0; feed stroke; presenter lift; outlet to tail tip when clamped (mm)
+const PULLDIR=V(-0.20,-0.07,0.27).normalize();   // robot A pulls the wire out up and to the left, just until the tail reaches the presenter
+const DRIVE_X=RAIL.front+0.56, PRES_X=RAIL.front+TAIL*MM-0.011;
+/* nests and tools */
+const NEST={rail:V(-0.20,-0.33,0.04), mcb:V(-0.50,-0.30,0.03), con:V(0.50,-0.30,0.03), driver:V(0.30,0.21,0.235), screw:V(0.22,-0.33,0.07)};
+const BITLEN=0.205;                                 // grip centre to bit tip along the tool axis
+const SCREW={len:8, head:3.5, headD:9.5};
+const HOLDB=V(0.22,-0.14,0.42);
+
+/* ================= ROUTE OF EACH WIRE (cabinet = world, no yaw) ================= */
+const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, ZE=ZPL+(LIP+TERM.z)*MM;
+function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*TERM.face*MM,ZE);}
+function routeNom(k){const a=termNom('mcb',k),b=termNom('con',k);
+  return {T1:a,D1:V(a.x,-0.10,ZMID),L1:V(0.05,-0.10,ZMID),C1:V(0.175,-0.10,ZMID),V1:V(0.175,0,ZMID),C2:V(0.175,0.10,ZMID),D2:V(b.x,0.10,ZMID),T2:b};}
+const RKEYS=['T1','D1','L1','C1','V1','C2','D2','T2'];
+const ROUTE=[...Array(NWIRE)].map((_,k)=>{const R=routeNom(k),s={T1:0};let acc=0;for(let i=1;i<RKEYS.length;i++){acc+=R[RKEYS[i]].distanceTo(R[RKEYS[i-1]]);s[RKEYS[i]]=acc;}return {P:R,s};});
+const WL=ROUTE.map(r=>Math.round((r.s.T2+0.028+0.030)/MM));     // wire length tip to tip (mm): route plus both ferrules plus 30 mm slack
+const RYAW={T1:0,D1:0,L1:0,C1:PI/4,V1:PI/2,C2:3*PI/4,D2:0,T2:0};
+
+/* ================= RANDOMISATION ================= */
+function rng(seed){let s=(seed*7919+13)%2147483647||1;return ()=>(s=s*16807%2147483647)/2147483647;}
+let EP=episode(DEFAULT.seed);
+function episode(seed){const r=rng(seed),u=()=>r()*2-1,g=()=>{let a=0;while(!a)a=r();return Math.sqrt(-2*Math.log(a))*Math.cos(2*PI*r());};
+  const nest=()=>({dx:2*u(),dy:2*u(),yaw:2*u()}),det=()=>[0.15*g(),0.15*g(),0.3*g()];
+  const obj={rail:nest(),mcb:nest(),con:nest()};
+  const holes=[[0.4*u(),0.4*u()],[0.4*u(),0.4*u()]];
+  const noise={railPick:det(),mcbPick:det(),conPick:det(),railSeat:[0.1*g(),0.1*g(),0.1*g()],mcbSeat:[0.1*g(),0.1*g(),0.1*g()],conSeat:[0.1*g(),0.1*g(),0.1*g()]};
+  const cv=()=>[0.05*g(),0.05*g(),0.1*g(),0.04*g(),0.3*g(),0.3*g()];
+  const w=[...Array(NWIRE)].map((_,k)=>({stiff:0.10+0.25*r(),protA:L0+2*u(),lmax:WL[k]-TAIL+1.5*u(),hand:{A:[0.15*g(),0.3*g()],B:[0.15*g(),0.3*g()]},
+    noise:{endA:[0.12*g(),0.12*g()],endB:[0.12*g(),0.12*g()],termA:cv(),termB:cv()}}));
+  return {seed,obj,holes,noise,w};}
+
+/* ================= TOOL FRAME ================= */
+/* X: closing direction, Y: along a held wire (toward its tip), Z: out of the gripper (down when upright).
+   tl tilts the gripper about Y, pt pitches it about X (used to hook a device onto the rail). */
+const dirs=(psi,tl=0,pt=0)=>{let X=V(Math.cos(psi),Math.sin(psi),0),Y=V(Math.sin(psi),-Math.cos(psi),0),Z=V(0,0,-1);
+  if(tl){const c=Math.cos(tl),s=Math.sin(tl),X2=X.clone().multiplyScalar(c).add(Y.clone().cross(X).multiplyScalar(s)),Z2=Z.clone().multiplyScalar(c).add(Y.clone().cross(Z).multiplyScalar(s));X=X2;Z=Z2;}
+  if(pt){const c=Math.cos(pt),s=Math.sin(pt),Y2=Y.clone().multiplyScalar(c).add(X.clone().cross(Y).multiplyScalar(s)),Z2=Z.clone().multiplyScalar(c).add(X.clone().cross(Z).multiplyScalar(s));Y=Y2;Z=Z2;}
+  return {X,Y,Z};};
+const uOf=psi=>dirs(psi).Y;
+const handV=(psi,h)=>dirs(psi).X.multiplyScalar(h[0]*MM).add(V(0,0,h[1]*MM));
+const near2Pi=(a,ref)=>a+2*PI*Math.round((ref-a)/(2*PI));
+function toolM(p,psi,tl,pt){const D=dirs(psi,tl,pt);return new THREE.Matrix4().makeBasis(D.X,D.Y,D.Z).setPosition(p);}
+const poseM=(p,yaw)=>new THREE.Matrix4().makeRotationZ(yaw).setPosition(p);
+const rotZ=a=>new THREE.Matrix4().makeRotationZ(a);
+
+/* ================= OBJECTS ================= */
+const ONAMES=['rail','mcb','con','driver','s1','s2'];
+function objInit(name,est){const o=EP.obj[name];
+  if(name==='rail'||name==='mcb'||name==='con'){const n=est&&EP.noise[name+'Pick'],d=o?[o.dx,o.dy,o.yaw]:[0,0,0];const e=n?[d[0]+n[0],d[1]+n[1],d[2]+n[2]]:est===null?[0,0,0]:d;
+    return poseM(NEST[name].clone().add(V(e[0]*MM,e[1]*MM,0)),e[2]*DEG);}
+  if(name==='driver')return poseM(NEST.driver.clone(),0);
+  return poseM(NEST.screw.clone(),0);}
+/* rail seat: the two tapped holes as they are (true) or as the camera measured them */
+function holePos(j,est){const h=EP.holes[j],n=est?EP.noise.railSeat:[0,0,0];return HOLE0[j].clone().add(V((h[0]+n[0])*MM,(h[1]+n[1])*MM,ZPL));}
+/* devices: terminal entry of wire k in the device frame */
+const termLocal=(D,k)=>V(DEV[D].xs[k]*MM,DEV[D].side*TERM.face*MM,TERM.z*MM);
+
+/* ================= COMPILER: steps -> timed segments for both robots ================= */
+function compile(P){
+  const segs={A:[],B:[],F:[]},all=[],errs=[],warn=[];
+  const mk=R=>({tcp:HOME[R].p.clone(),psi:HOME[R].psi,tilt:0,pitch:0,w:85,spin:0,held:null,screw:null,k:0,delta:0,deltaEst:MARGIN,hand:[0,0],handEst:[0,0],seen:{},relEst:null});
+  const st={A:mk('A'),B:mk('B')};
+  const OS={};ONAMES.forEach(n=>OS[n]={M:objInit(n,false),est:objInit(n,null),seen:false,by:null,rel:null});
+  const ev={attach:{A:[],B:[]},release:{A:[],B:[]},latched:{A:[],B:[]},ins:{A:[],B:[]},pull:{A:[],B:[]},delta:{A:[],B:[]},hand:{A:[],B:[]},feed:[{t0:-2,t1:-1}],present:[],det:[],obj:{},F:[],click:[],dev:{}};
+  ONAMES.forEach(n=>ev.obj[n]=[]);
+  const OS0={};ONAMES.forEach(n=>OS0[n]=OS[n].M.clone());
+  const tEnd={A:0,B:0,F:0},idEnd={};
+  const devM=D=>OS[D].M;
+  const termW=(D,k,est,R)=>{const M=devM(D),p=termLocal(D,k).applyMatrix4(M),e=new THREE.Euler().setFromRotationMatrix(M);let yaw=e.z+(DEV[D].side<0?PI/2:-PI/2);
+    if(est){const n=EP.w[k].noise['term'+R],c=Math.cos(yaw),s=Math.sin(yaw);p.add(V(-s*n[0]*MM,c*n[0]*MM,n[1]*MM));yaw+=n[2]*DEG;}return {o:p,yaw};};
+  const railM=()=>OS.rail.M;
+  const frame=(name,R)=>{const S=st[R];
+    if(name==='cell')return {o:V(0,0,0),yaw:0};
+    if(name==='cab')return {o:V(0,0,ZPL),yaw:0};
+    if(name==='holdB')return {o:HOLDB.clone(),yaw:0};
+    if(name==='railPick'){const M=OS.rail.seen?OS.rail.estD:OS.rail.est,e=new THREE.Euler().setFromRotationMatrix(M);return {o:V(0,0,7*MM).applyMatrix4(M),yaw:e.z};}
+    if(name==='mcbPick'||name==='conPick'){const D=name.slice(0,3),M=OS[D].seen?OS[D].estD:OS[D].est,e=new THREE.Euler().setFromRotationMatrix(M);return {o:V(0,0,DEV[D].grip*MM).applyMatrix4(M),yaw:e.z+PI/2};}
+    if(name==='railSeat'){const est=S.seen.railSeat,a=est?holePos(0,true):HOLE0[0].clone().setZ(ZPL),b=est?holePos(1,true):HOLE0[1].clone().setZ(ZPL);return {o:a.clone().add(b).multiplyScalar(0.5),yaw:Math.atan2(a.y-b.y,a.x-b.x)};}
+    if(name==='hole1'||name==='hole2'){const j=name==='hole1'?0:1,h=holePos(j,st.A.seen.railSeat||S.seen.railSeat);h.z=ZPL+RAILD.t;return {o:h,yaw:0};}
+    if(name==='driverPick')return {o:NEST.driver.clone(),yaw:0};
+    if(name==='screwPick')return {o:NEST.screw.clone(),yaw:0};
+    if(name==='mcbSeat'||name==='conSeat'){const D=name.slice(0,3),M=railM(),e=new THREE.Euler().setFromRotationMatrix(M);const n=S.seen[name]?EP.noise[name]:[0,0,0];
+      const o=V(DEV[D].x+n[0]*MM,n[1]*MM,(RAILD.h*1000-LIP+LIP)*MM).applyMatrix4(M);return {o,yaw:e.z+PI/2+n[2]*DEG};}
+    if(name==='outlet')return {o:V(RAIL.front,RAIL.y,RAIL.z),yaw:PI};
+    if(name==='pull'){const k=Math.min(st.A.k,NWIRE-1),dist=(EP.w[k].lmax-WIRE.sGrip)/1.02+1;return {o:V(RAIL.front,RAIL.y,RAIL.z).addScaledVector(PULLDIR,dist*MM),yaw:PI};}
+    if(name==='endA'){const k=st.A.k;if(k>=NWIRE)return null;const seen=S.seen['endA'+k],n=EP.w[k].noise.endA;const tip=seen?tipA0(k).add(V(-n[0]*MM,n[1]*MM,0)):V(RAIL.front-L0*MM,RAIL.y,RAIL.z);return {o:tip.add(V((WIRE.sGrip+MARGIN)*MM,0,0)),yaw:PI};}
+    if(name==='endB'){const k=st.B.k;if(k>=NWIRE)return null;const seen=S.seen['endB'+k],n=EP.w[k].noise.endB;const tip=seen?tipB0(k).add(V(n[0]*MM,n[1]*MM,0)):V(RAIL.front+TAIL*MM,RAIL.y,RAIL.z+LIFT*MM);return {o:tip.add(V(-(WIRE.sGrip+MARGIN)*MM,0,0)),yaw:0};}
+    if(name==='termA'||name==='termB'){const R2=name.slice(-1),k=Math.min(st[R2].k,NWIRE-1),D=R2==='A'?'mcb':'con';if(!OS[D].placed)return null;return termW(D,k,!!st[R2].seen[name+k],R2);}
+    if(RYAW[name]!=null){const k=Math.min(st.B.k,NWIRE-1),Rt=ROUTE[k].P;let o=Rt[name].clone();
+      if(name==='T1'&&OS.mcb.placed)return {o:termW('mcb',k,false).o,yaw:0,k};if(name==='T2'&&OS.con.placed)return {o:termW('con',k,false).o,yaw:0,k};
+      if(name==='D1'&&OS.mcb.placed)o.x=termW('mcb',k,false).o.x;if(name==='D2'&&OS.con.placed)o.x=termW('con',k,false).o.x;o.z=ZDT;return {o,yaw:RYAW[name],k};}
+    return null;};
+  const tipOf=(p,psi,S)=>p.clone().addScaledVector(uOf(psi),(WIRE.sGrip+S.delta)*MM).add(handV(psi,S.hand));
+  let feedN=0;
+  P.steps.forEach((s,i)=>{
+    const R=s.rob==='B'?'B':s.rob==='F'?'F':'A';let dur=Math.max(0.05,+s.dur||1);
+    let t0=tEnd[R];if(s.sync)t0=Math.max(t0,tEnd.A,tEnd.B,tEnd.F);
+    [].concat(s.wait||[]).forEach(w=>{if(idEnd[w]==null)errs.push(`step ${i+1}: waits for "${w}", which no earlier step has as its id`);else t0=Math.max(t0,idEnd[w]);});
+    const finish=(t1)=>{tEnd[R]=Math.max(tEnd[R],t1);if(s.id)idEnd[s.id]=t1;};
+    if(R==='F'){if(s.act==='feed'){feedN++;if(feedN>=NWIRE)errs.push(`step ${i+1}: the feeder has only ${NWIRE} wires`);
+        else{const pb=ev.attach.B[feedN-1];if(pb==null||t0<pb+0.5)errs.push(`step ${i+1}: the feeder pushes wire ${feedN+1} while wire ${feedN} is still in the guide`);ev.feed[feedN]={t0,t1:t0+dur};}}
+      if(s.act==='present'){const k=st.B.k;if(k>=NWIRE||ev.attach.A[k]==null||t0<ev.attach.A[k])errs.push(`step ${i+1}: the presenter has no tail to lift`);else ev.present[k]={t0,t1:t0+dur};}
+      const g={R,i,s,t0,t1:t0+dur};segs.F.push(g);all.push(g);finish(t0+dur);return;}
+    const S=st[R];
+    const from=S.tcp.clone(),psi0=S.psi,tl0=S.tilt,pt0=S.pitch;let to=from.clone(),psi1=psi0,tl1=tl0,pt1=pt0,w0=S.w,w1=S.w,sp0=S.spin,sp1=S.spin,ease='mj',kind=null,G=null;
+    const T0=()=>toolM(from,psi0,tl0,pt0);
+    const seg=(o)=>Object.assign({R,i,s,psi0:psi1,psi1,tl0:tl1,tl1,pt0:pt1,pt1,w0:w1,w1,sp0:S.spin,sp1:S.spin,ease:'mj'},o);
+    const target=(F,pp,what)=>{const p0=(pp||[0,0,0]).map(Number),c=Math.cos(F.yaw),n=Math.sin(F.yaw);
+      const pos=F.o.clone().add(V((p0[0]*c-p0[1]*n)*MM,(p0[0]*n+p0[1]*c)*MM,p0[2]*MM));
+      psi1=s.keep?psi0:near2Pi(F.yaw+(+s.rot||0)*DEG+PI/2,psi0);pt1=(+s.pitch||0)*DEG;tl1=0;const D=dirs(psi1,tl1,pt1);
+      if(!what)return pos;
+      if(what==='tip'){if(S.held!=='wire'){errs.push(`step ${i+1}: robot ${R} holds no wire end to place`);return pos;}return pos.addScaledVector(D.Y,-(WIRE.sGrip+S.deltaEst)*MM).sub(handV(psi1,S.handEst));}
+      if(what==='bit'){if(S.held!=='driver'){errs.push(`step ${i+1}: robot ${R} holds no screwdriver`);return pos;}return pos.addScaledVector(D.Z,-BITLEN);}
+      if(S.held!==what||!S.relEst){errs.push(`step ${i+1}: robot ${R} does not hold "${what}"`);return pos;}
+      const rp=V(0,0,0).setFromMatrixPosition(S.relEst);return pos.sub(D.X.multiplyScalar(rp.x).add(D.Y.multiplyScalar(rp.y)).add(D.Z.multiplyScalar(rp.z)));};
+    const ref=(name)=>{const F=frame(name||'cell',R);if(!F)errs.push(`step ${i+1}: no reference "${name}"${/^end/.test(name||'')?' (no wire left in the feeder)':/^term/.test(name||'')?' (the device is not on the rail yet)':''}`);return F;};
+    if(s.act==='move'||s.act==='home'||s.act==='place'||s.act==='snap'){
+      if(s.act==='home'){to=HOME[R].p.clone();psi1=near2Pi(HOME[R].psi,psi0);tl1=0;pt1=0;}
+      else{const F=ref(s.ref);if(F)to=target(F,s.p,s.what);}
+      if(s.act==='place'){kind='place';ev.F.push({R,type:'hold',t0:t0+dur*0.7,t1:null,N:+s.N||10,obj:s.what});}
+      if(s.act==='snap'){kind='snap';const ck=t0+dur*0.78;ev.F.push({R,type:'snap',t0,t1:t0+dur,N:+s.N||30,clickT:ck});ev.click.push({R,t:ck,obj:s.what});}}
+    else if(s.act==='trace'){const F=ref(s.ref),Bk=ref(s.back);if(F&&Bk){const Y=Bk.o.clone().sub(F.o);Y.z=0;Y.normalize();psi1=near2Pi(Math.atan2(Y.x,-Y.y),psi0);
+        if(S.w<2||S.w>8)warn.push(`step ${i+1}: robot ${R} traces the wire with the fingers ${S.w} mm open; 3 to 6 mm keeps it between the noses`);
+        tl1=(+s.tilt||0)*DEG;pt1=0;const po=(s.p||[0,0,0]).map(Number),pos=F.o.clone().add(V(po[0]*MM,po[1]*MM,-(+s.depth||12)*MM));
+        if(s.over){const zc=ZDT+9*MM,a=from.clone().setZ(zc),b=pos.clone().setZ(zc);G=[];let tt=t0;
+          G.push(seg({t0:tt,t1:tt+dur*0.25,from,to:a,psi0,psi1:psi0,kind:'trace'}));tt+=dur*0.25;
+          G.push(seg({t0:tt,t1:tt+dur*0.45,from:a,to:b,psi0,psi1,kind:'trace'}));tt+=dur*0.45;
+          G.push(seg({t0:tt,t1:tt+dur*0.3,from:b,to:pos,psi0:psi1,psi1,kind:'trace'}));tt+=dur*0.3;}
+        else kind='trace';to=pos;}}
+    else if(s.act==='lead'){const F=ref(s.ref);if(F){const k=F.k,Pf=s.from?frame(s.from,R):null,po=(s.p||[0,0,0]).map(Number),Fo=F.o.clone().add(V(po[0]*MM,po[1]*MM,0)),hz=s.from?Math.hypot(Fo.x-Pf.o.x,Fo.y-Pf.o.y)/MM:0,sr=ROUTE[k].s[s.from||s.ref]/MM,Lw=WL[k]-sr-2*FER.L-(s.slack!=null?+s.slack:20),H=clamp(s.lay?Lw-hz:Math.sqrt(Math.max(Lw*Lw-hz*hz,0)),40,430);   /* lead: the free wire from the laying point to the hand is a straight line; lay: it runs along the duct, then hangs straight down from the hand */to=Fo.clone().add(V(0,0,H*MM));psi1=psi0;kind=s.lay?'lay':'lead';
+        if(S.held!=='wire')warn.push(`step ${i+1}: robot ${R} leads no wire`);}}
+    else if(s.act==='press'){const F=ref(s.ref);if(F){const d=dirs(near2Pi(F.yaw+PI/2,psi0));psi1=near2Pi(F.yaw+PI/2,psi0);
+        const up=F.o.clone().add(V(0,0,30*MM)),dn=F.o.clone().add(V(0,0,-(+s.depth||12)*MM));G=[];let tt=t0;
+        if(S.w>0.5)warn.push(`step ${i+1}: robot ${R} presses with open fingers`);
+        G.push(seg({t0:tt,t1:tt+dur*0.25,from,to:up,psi0,psi1,kind:'move'}));tt+=dur*0.25;
+        G.push(seg({t0:tt,t1:tt+dur*0.35,from:up,to:dn,kind:'press'}));tt+=dur*0.35;
+        G.push(seg({t0:tt,t1:tt+dur*0.1,from:dn,to:dn,kind:'press'}));tt+=dur*0.1;
+        G.push(seg({t0:tt,t1:tt+dur*0.3,from:dn,to:up,kind:'move'}));tt+=dur*0.3;
+        ev.F.push({R,type:'press',t0:t0+dur*0.45,t1:t0+dur*0.72,N:3});to=up;}}
+    else if(s.act==='rel')to=from.clone().add(V(...(s.p||[0,0,0]).map(v=>v*MM)));
+    else if(s.act==='grip'){w1=s.width==='wire'?W_WIRE:clamp(+s.width||0,0,85);const k=S.k;
+      if(s.obj){const O=OS[s.obj];if(!O){errs.push(`step ${i+1}: no part "${s.obj}"`);}
+        else if(w1<w0&&!S.held){if(O.by)errs.push(`step ${i+1}: "${s.obj}" is held by robot ${O.by}`);else{const T=T0(),Ti=T.clone().invert();O.rel=Ti.clone().multiply(O.M);S.relEst=Ti.clone().multiply(O.seen?O.estD:O.est);
+            S.held=s.obj;O.by=R;O.placed=false;const sg={R,ta:t0+dur*0.6,tr:null,rel:O.rel.clone(),spin:S.spin};ev.obj[s.obj].push(sg);O.seg=sg;
+}}
+        else if(w1>w0&&S.held===s.obj){const T=T0();O.M=T.clone().multiply(O.rel);O.by=null;O.seg.tr=t0+dur*0.3;O.seg.M=O.M.clone();S.held=null;S.relEst=null;O.placed=true;
+          ev.F.forEach(f=>{if(f.R===R&&f.type==='hold'&&f.t1==null)f.t1=t0+dur*0.3;});}
+        else errs.push(`step ${i+1}: robot ${R} cannot ${w1<w0?'take':'let go of'} "${s.obj}" here`);}
+      else if(!S.held&&s.width==='wire'&&k<NWIRE){
+        const tip=R==='A'?tipA0(k):tipB0(k),u=uOf(psi0);const d=from.clone().addScaledVector(u,WIRE.sGrip*MM).sub(tip);
+        const along=-d.dot(u)/MM,lat=Math.hypot(d.x-d.dot(u)*u.x,d.y-d.dot(u)*u.y)/MM,dz=Math.abs(d.z)/MM;
+        if(R==='A'&&(!ev.feed[k]||t0<ev.feed[k].t1))errs.push(`step ${i+1}: robot A grasps wire ${k+1} before the feeder has pushed it in`);
+        else if(lat<1.5&&dz<1.2&&Math.abs(along)<4){
+          if(along<0)errs.push(`step ${i+1}: robot ${R} closes on the collar of ferrule ${R} (${(-along).toFixed(1)} mm too far forward). Add a detect step before the grasp.`);
+          else{S.held='wire';S.delta=along;S.hand=EP.w[k].hand[R].slice();S.deltaEst=MARGIN;S.handEst=[0,0];ev.attach[R][k]=t0+dur*0.7;ev.delta[R][k]=S.delta;ev.hand[R][k]=S.hand;}}
+        else warn.push(`step ${i+1}: robot ${R} closed ${lat.toFixed(1)} mm beside the wire and missed it`);}
+      else if(S.held==='wire'&&w1>W_WIRE+0.5){S.held=null;ev.release[R][S.k]=t0+dur*0.3;S.k++;S.delta=0;S.hand=[0,0];S.deltaEst=MARGIN;S.handEst=[0,0];}}
+    else if(s.act==='pickscrew'){const O=OS[s.obj];if(!O||S.held!=='driver'){errs.push(`step ${i+1}: robot ${R} needs the screwdriver to pick "${s.obj}"`);}
+      else{const T=T0(),bit=V(0,0,BITLEN).applyMatrix4(T),hp=V(0,0,0).setFromMatrixPosition(O.M);if(bit.distanceTo(hp)>0.0015)warn.push(`step ${i+1}: the bit is ${(bit.distanceTo(hp)/MM).toFixed(1)} mm off the screw head`);
+        O.rel=T.clone().invert().multiply(O.M);O.by=R;S.screw=s.obj;const sg={R,ta:t0+dur*0.5,tr:null,rel:O.rel.clone(),spin:S.spin};ev.obj[s.obj].push(sg);O.seg=sg;}}
+    else if(s.act==='drive'){const O=OS[S.screw];const F=ref(s.ref);
+      if(!O||!F)errs.push(`step ${i+1}: robot ${R} has no screw on the bit`);
+      else{const D=dirs(psi0,tl0,pt0),bitAt=h=>F.o.clone().add(V(0,0,h*MM)).addScaledVector(D.Z,-BITLEN);
+        const p1=bitAt(SCREW.head+SCREW.len),p2=bitAt(SCREW.head);let tt=t0;G=[];const turns=+s.turns||10;
+        const lat=Math.hypot(from.x-p1.x,from.y-p1.y)/MM;if(lat>0.8)warn.push(`step ${i+1}: the screw is ${lat.toFixed(1)} mm off the hole`);
+        G.push(seg({t0:tt,t1:tt+0.45,from,to:p1,kind:'approach'}));tt+=0.45;const tRun=tt,dR=Math.max(0.3,dur-0.45-0.4);
+        G.push(seg({t0:tt,t1:tt+dR,from:p1,to:p2,kind:'drive',sp0:S.spin,sp1:S.spin+turns*2*PI,ease:'lin'}));tt+=dR;S.spin+=turns*2*PI;const tSeat=tt;
+        G.push(seg({t0:tt,t1:tt+0.4,from:p2,to:p2,kind:'seat',sp0:S.spin,sp1:S.spin+0.25,ease:'lin'}));tt+=0.4;S.spin+=0.25;
+        ev.F.push({R,type:'drive',t0:tRun-0.15,tRun,tSeat,t1:tt,N:+s.N||25,Nm:+s.Nm||2});
+        const T=toolM(p2,psi0,tl0,pt0);O.M=T.clone().multiply(rotZ(S.spin-O.seg.spin)).multiply(O.rel);O.seg.tr=tt;O.seg.M=O.M.clone();O.by=null;O.placed=true;S.screw=null;to=p2;}}
+    else if(s.act==='detect'){const tg=s.target||'',k=S.k;S.seen[tg+k]=true;S.seen[tg]=true;
+      if(/^(rail|mcb|con)Pick$/.test(tg)){const D=tg.replace('Pick','');OS[D].seen=true;OS[D].estD=objInit(D,true);}
+      if(/^term/.test(tg)&&S.held==='wire'){const n=EP.w[k].noise['term'+R];S.deltaEst=S.delta+n[3];S.handEst=[S.hand[0]+n[4],S.hand[1]+n[5]];}
+      ev.det.push({R,k,target:tg,t0,t1:t0+dur,i});}
+    else if(s.act==='insert'){
+      if(S.held!=='wire')errs.push(`step ${i+1}: robot ${R} holds no ferrule to insert`);
+      else{const k=S.k,C=termW(R==='A'?'mcb':'con',k,false),u=uOf(psi0),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
+        const rel=tipOf(from,psi0,S).sub(C.o);
+        const d0=rel.dot(cu)/MM,e=[rel.dot(cy)/MM,rel.z/MM],lat=Math.hypot(e[0],e[1]),ang=Math.acos(clamp(u.dot(cu),-1,1))/DEG;
+        const srch=s.search==='spiral',cap=srch?SEARCH.capture:0.8,L=WIRE.sGrip+S.delta;
+        const I={R,k,i,t0,d0,lat,e,ang,search:srch,maxN:+s.maxN||20,clickT:null,jam:false,searchT:0,turns:0,travel:DEPTH.seat};
+        G=[];let cur=from.clone(),tt=t0;
+        const push=(g)=>{G.push(seg(Object.assign({L},g)));};
+        if(ang>3||d0>0.5||d0<-8){I.jam=true;const tr=Math.max(0,-0.3-d0);push({t0:tt,t1:tt+dur,from:cur,to:cur.clone().addScaledVector(u,tr*MM),kind:'approach'});cur=G[0].to;tt+=dur;
+          warn.push(`step ${i+1}: ferrule ${R} of wire ${k+1} cannot be inserted (${ang>3?`${ang.toFixed(1)}° tilted`:`${d0.toFixed(1)} mm from the entry`})`);}
+        else{
+          const toF=cur.clone().addScaledVector(u,-d0*MM);push({t0:tt,t1:tt+SEARCH.approach,from:cur,to:toF,kind:'approach'});cur=toF;tt+=SEARCH.approach;I.tA=tt;
+          let th=0,found=lat<cap;
+          if(!found&&srch){const b=SEARCH.pitch/(2*PI),thMax=SEARCH.rmax/b;for(th=0;th<=thMax;th+=0.01){const r=b*th;if(Math.hypot(e[0]+r*Math.cos(th),e[1]+r*Math.sin(th))<cap){found=true;break;}}if(!found)th=thMax;}
+          if(srch||!found){const om=2*PI*SEARCH.rps,b=SEARCH.pitch/(2*PI),d=th/om+SEARCH.settle;
+            const to2=cur.clone().addScaledVector(cy,b*th*Math.cos(th)*MM).add(V(0,0,b*th*Math.sin(th)*MM));
+            push({t0:tt,t1:tt+d,from:cur,to:to2,kind:'search',th,b,om,cy:cy.clone(),wig:SEARCH.wiggle});I.searchT=th/om;I.turns=th/(2*PI);cur=to2;tt+=d;}
+          I.tPush=tt;
+          if(!found){I.jam=true;warn.push(`step ${i+1}: ferrule ${R} of wire ${k+1} not found within ${srch?SEARCH.rmax+' mm of spiral search':'the funnel'} (${lat.toFixed(2)} mm off the axis)`);}
+          else{const toP=cur.clone().addScaledVector(u,DEPTH.seat*MM);push({t0:tt,t1:tt+dur,from:cur,to:toP,kind:'insert',ease:'press',wig:srch?SEARCH.wiggle*0.6:0});cur=toP;
+            for(let j=0;j<=400;j++){const a=easeOf({ease:'press'},j/400);if(DEPTH.seat*a>=DEPTH.seat-0.05){I.clickT=tt+dur*j/400;break;}}
+            tt+=dur;ev.latched[R][k]=true;}}
+        I.t1=tt;ev.ins[R][k]=I;to=cur;}}
+    else if(s.act==='pulltest'){kind='pull';ev.pull[R][S.k]={t0,t1:t0+dur,N:+s.N||10};}
+    if(!G&&!kind&&(s.act==='move'||s.act==='home'||s.act==='rel')){/* a straight path that would cut through a cabinet wall becomes up, across, down */
+      const below=S.held==='driver'?BITLEN+0.012:(S.held==='mcb'||S.held==='con')?(DEV[S.held].grip+6)*MM:S.held==='rail'?0.02:0.025,Zs=CAB.D+CAB.foot+0.025+below,m=0.075;
+      const band=q=>{const ax=Math.abs(q.x),ay=Math.abs(q.y),X=CAB.W/2,Y=CAB.H/2;return (ax<X+m&&ay<Y+m)&&!(ax<X-m&&ay<Y-m);};
+      const ins=q=>Math.abs(q.x)<CAB.W/2&&Math.abs(q.y)<CAB.H/2;let nIn=0,nOut=0,low=false;for(let j=0;j<=24;j++){const q=from.clone().lerp(to,j/24);if(ins(q))nIn++;else nOut++;if(q.z<Zs&&band(q))low=true;}const cut=low&&nIn>0&&nOut>0;
+      if(cut){const up=V(from.x,from.y,Math.max(from.z,Zs)),dn=V(to.x,to.y,Math.max(to.z,Zs)),l1=up.z-from.z,l2=up.distanceTo(dn),l3=dn.z-to.z,L=l1+l2+l3+1e-9;let tt=t0;G=[];
+        const add=(a,b,l,last)=>{if(l<1e-4)return;const d=dur*l/L;G.push({R,i,s,t0:tt,t1:tt+d,from:a,to:b,psi0:last?psi1:psi0,psi1:last?psi1:psi0,tl0:last?tl1:tl0,tl1:last?tl1:tl0,pt0:last?pt1:pt0,pt1:last?pt1:pt0,w0,w1,sp0,sp1,ease:'mj',kind:null});tt+=d;};
+        add(from,up,l1,false);const ga=G.length;add(up,dn,l2,false);if(G.length>ga){const g=G[G.length-1];g.psi1=psi1;g.tl1=tl1;g.pt1=pt1;}add(dn,to,l3,true);
+        if(!G.length)G=null;else G[G.length-1].t1=t0+dur;}}
+    if(!G)G=[{R,i,s,t0,t1:t0+dur,from,to,psi0,psi1,tl0,tl1,pt0,pt1,w0,w1,sp0,sp1,ease,kind}];
+    G.forEach(g=>{segs[R].push(g);all.push(g);});
+    const tE=G[G.length-1].t1;
+    S.tcp=to;S.psi=psi1;S.tilt=tl1;S.pitch=pt1;S.w=w1;
+    finish(tE);});
+  const T=Math.max(tEnd.A,tEnd.B,tEnd.F);
+  const res={segs,all,T,ev,errs,warn,delta:ev.delta,hand:ev.hand,feedN,OS,OS0};
+  /* phases: each group and each phase within it spans from its first start to its last end; overlaps go to the later one */
+  const spans=keyf=>{const m=new Map();all.forEach(g=>{if(g.R==='F')return;const k=keyf(g);if(!k)return;const o=m.get(k)||{key:k,name:g.s[keyf===kGroup?'group':'phase']||'',t0:1e9,t1:0};o.t0=Math.min(o.t0,g.t0);o.t1=Math.max(o.t1,g.t1);m.set(k,o);});
+    const out=[...m.values()].sort((a,b)=>a.t0-b.t0);out.forEach((p,j)=>{if(j)out[j-1].t1=Math.max(out[j-1].t0+0.05,p.t0);});if(out.length){out[0].t0=0;out[out.length-1].t1=T;}return out;};
+  const kGroup=g=>g.s.group||'',kPhase=g=>(g.s.group||'')+'|'+(g.s.phase||'');
+  res.phases=spans(kGroup);res.sub=spans(kPhase);
+  const byT=all.slice().sort((a,b)=>a.t0-b.t0);res.cams=[];
+  byT.forEach(g=>{if(g.s.cam&&SHOTS[g.s.cam]&&!res.cams.some(c=>c.i===g.i)){
+      const kA=Math.min(ev.release.A.filter(x=>x!=null&&x<=g.t0).length,NWIRE-1),kB=Math.min(ev.release.B.filter(x=>x!=null&&x<=g.t0).length,NWIRE-1);
+      res.cams.push({i:g.i,t0:g.t0,t1:g.t0+(g.s.cut?0.01:Math.min(1.8,g.t1-g.t0+0.5)),shot:g.s.cam,kA,kB});}});
+  res.cams.sort((a,b)=>a.t0-b.t0);
+  ['A','B'].forEach(R=>{if(st[R].held&&st[R].held!=='wire')warn.push(`robot ${R} still holds the ${st[R].held} at the end`);});
+  res.termW=termW;
+  return res;
+}
+function easeOf(g,a){if(g.ease==='press')return a<0.8?(a<0.1?mj(a/0.1)*0.05:0.05+0.95*(1-Math.pow(1-(a-0.1)/0.7,1.4))):1;if(g.ease==='lin')return a;return mj(a);}
+const _segIdx={A:0,B:0};
+function tcpAt(R,t){const S=comp.segs[R];let g=null;for(const x of S){if(x.t0<=t)g=x;else break;}
+  if(!g)return {p:HOME[R].p.clone(),psi:HOME[R].psi,tilt:0,pitch:0,w:85,spin:0,g:null};
+  const r=clamp((t-g.t0)/(g.t1-g.t0),0,1),m=mj(r);let p,psi=g.psi0+(g.psi1-g.psi0)*m,env=0;
+  if(g.kind==='search'){const tau=t-g.t0,th=Math.min(g.th,g.om*tau),rr=g.b*th;p=g.from.clone().addScaledVector(g.cy,rr*Math.cos(th)*MM).add(V(0,0,rr*Math.sin(th)*MM));
+    env=clamp(Math.min(tau,g.t1-t)/0.12,0,1);}
+  else{p=g.from.clone().lerp(g.to,easeOf(g,r));if(g.wig)env=Math.sin(PI*clamp(r/0.55,0,1));}
+  if(g.wig&&env>0){const phi=g.wig*DEG*env*Math.sin(2*PI*SEARCH.hz*(t-g.t0)),tip=p.clone().addScaledVector(uOf(psi),g.L*MM);psi+=phi;p=tip.addScaledVector(uOf(psi),-g.L*MM);}
+  const sp=(g.sp0||0)+((g.sp1||0)-(g.sp0||0))*(g.ease==='lin'?r:m);
+  return {p,psi,tilt:(g.tl0||0)+((g.tl1||0)-(g.tl0||0))*m,pitch:(g.pt0||0)+((g.pt1||0)-(g.pt0||0))*m,w:g.w0+(g.w1-g.w0)*m,spin:sp,g};}
+function activeSeg(t){let best=null;for(const g of comp.all)if(g.t0<=t&&t<g.t1&&(!best||g.t0>best.t0))best=g;if(!best){for(const g of comp.all)if(g.t0<=t&&(!best||g.t1>best.t1))best=g;}return best||comp.all[0];}
+/* pose of a part at time t */
+function objPose(name,t){const L=comp.ev.obj[name];let cur=null;for(const sg of L){if(sg.ta<=t)cur=sg;}
+  if(!cur)return comp.OS0[name];
+  if(cur.tr!=null&&t>=cur.tr)return cur.M;
+  const st=tcpAt(cur.R,t),T=toolM(st.p,st.psi,st.tilt,st.pitch);if(name[0]==='s')T.multiply(rotZ(st.spin-cur.spin));return T.multiply(cur.rel);}
+const heldBy=(name,t)=>{for(const sg of comp.ev.obj[name])if(sg.ta-0.8<=t&&(sg.tr==null||t<sg.tr+0.8))return sg.R;return null;};
+
+/* ================= FERRULE STATE AND FORCE ================= */
+/* push-in: low friction, the pin opens the clamp spring (about 14 N), slides under it (about 9 N), the collar seats at 8 mm */
+function fDepth(d){if(d<0)return 0;if(d<DEPTH.spring)return 0.4+0.1*d;if(d<DEPTH.open)return 0.65+(d-DEPTH.spring)/(DEPTH.open-DEPTH.spring)*13.4;if(d<DEPTH.open+1)return 14-5*(d-DEPTH.open);return 9;}
+function presLift(k,t){const P=comp.ev.present[k];if(!P||t<P.t0)return 0;let v=mj(clamp((t-P.t0)/(P.t1-P.t0),0,1));const aB=comp.ev.attach.B[k];if(aB!=null&&t>aB+0.4)v*=1-mj(clamp((t-aB-0.4)/0.6,0,1));return v;}
+function wireOf(R,t){const a=comp.ev.attach[R];let k=0;for(let j=0;j<a.length;j++)if(a[j]!=null&&a[j]<=t)k=j;return k;}
+function heldPose(R,k,t){const st=tcpAt(R,t),u=uOf(st.psi);const tip=st.p.clone().addScaledVector(u,(WIRE.sGrip+comp.delta[R][k])*MM).add(handV(st.psi,comp.hand[R][k]));return {tip,u};}
+function endPose(R,k,t){const ev=comp.ev,a=ev.attach[R][k],r=ev.release[R][k];if(a==null||t<a)return null;
+  if(r==null||t<r)return heldPose(R,k,t);if(ev.latched[R][k])return heldPose(R,k,r);return 'free';}
+const termFrame=(R,k)=>comp.termW(R==='A'?'mcb':'con',k,false);
+function depthAt(R,t,k){if(k==null)k=wireOf(R,t);const e=endPose(R,k,t);if(!e||e==='free')return null;
+  const C=termFrame(R,k),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
+  const r=e.tip.clone().sub(C.o);return {k,d:r.dot(cu)/MM,ey:r.dot(cy)/MM,ez:r.z/MM,lat:Math.hypot(r.dot(cy),r.z)/MM};}
+function forceAt(R,t){let F=0;
+  comp.ev.ins[R].forEach((I,k)=>{if(!I||t<I.t0)return;const Pt=comp.ev.pull[R][k];
+    if(t<=I.t1){
+      if(I.jam&&I.tA==null){F=t>I.t1-0.2?SEARCH.touchN:0;return;}
+      if(t<I.tA){const r=(t-I.t0)/(I.tA-I.t0);F=r>0.75?SEARCH.touchN*mj((r-0.75)/0.25):0;return;}
+      if(t<I.tPush){F=SEARCH.touchN+0.25*Math.sin((t-I.tA)*2*PI*SEARCH.rps*2)*clamp((I.tPush-t)/0.1,0,1);return;}
+      if(I.jam){F=SEARCH.touchN;return;}
+      const r=(t-I.tPush)/(I.t1-I.tPush),d=I.travel*easeOf({ease:'press'},r);F=Math.max(fDepth(d),r<0.05?SEARCH.touchN*(1-r/0.05):0);if(r>0.8)F+=(I.maxN-F)*mj((r-0.8)/0.2);}
+    else if(!I.jam){const nxt=Pt&&Pt.t0>=I.t1-1e-6?Pt.t0:I.t1+0.3;if(t<Math.min(nxt,I.t1+0.3))F=I.maxN*(1-mj((t-I.t1)/Math.min(0.3,nxt-I.t1)));}
+    if(Pt&&t>=Pt.t0&&t<=Pt.t1){const r=(t-Pt.t0)/(Pt.t1-Pt.t0),kk=r<0.3?mj(r/0.3):r>0.7?mj((1-r)/0.3):1;F=-(!I.jam?Pt.N:0.4)*kk;}});
+  comp.ev.F.forEach(f=>{if(f.R!==R||t<f.t0)return;const t1=f.t1==null?comp.T:f.t1;if(t>t1+0.3)return;
+    if(f.type==='hold'){const a=mj(clamp((t-f.t0)/0.25,0,1))*(t>t1?1-mj(clamp((t-t1)/0.25,0,1)):1);F+=f.N*a;}
+    else if(f.type==='press'){const r=(t-f.t0)/(t1-f.t0);if(r<=1)F+=f.N*Math.sin(PI*clamp(r,0,1));}
+    else if(f.type==='snap'){if(t<f.clickT){const r=(t-f.t0)/(f.clickT-f.t0);F+=f.N*Math.pow(clamp(r,0,1),1.6);}else if(t<t1)F+=4*(1-mj((t-f.clickT)/(t1-f.clickT)));}
+    else if(f.type==='drive'){if(t<f.tRun)F+=f.N*mj(clamp((t-f.t0)/0.15,0,1));else if(t<t1)F+=f.N;else F+=f.N*(1-mj((t-t1)/0.3));}});
+  return F+0.08*Math.sin(t*37+(R==='B'?1:0))+0.06*Math.cos(t*23);}
+function torqueAt(t){let M=0;comp.ev.F.forEach(f=>{if(f.type!=='drive'||t<f.tRun||t>f.t1+0.2)return;
+  if(t<f.tSeat)M=0.12+0.08*((t-f.tRun)/(f.tSeat-f.tRun))+0.02*Math.sin(t*90);else if(t<=f.t1)M=0.2+(f.Nm-0.2)*mj((t-f.tSeat)/(f.t1-f.tSeat));else M=f.Nm*(1-(t-f.t1)/0.2);});return M;}
+
+/* ================= UR5e KINEMATICS ================= */
+const D=[0.1625,0,0,0.1333,0.0997,0.0996],A=[0,-0.425,-0.3922,0,0,0],AL=[PI/2,0,0,PI/2,-PI/2,0];
+function dh(t,d,a,al){const ct=Math.cos(t),st=Math.sin(t),ca=Math.cos(al),sa=Math.sin(al);return new THREE.Matrix4().set(ct,-st*ca,st*sa,a*ct,st,ct*ca,-ct*sa,a*st,0,sa,ca,d,0,0,0,1);}
+function fk(q){const T=[new THREE.Matrix4()];for(let i=0;i<6;i++)T.push(T[i].clone().multiply(dh(q[i],D[i],A[i],AL[i])));return T;}
+const col=(m,c)=>{const e=m.elements;return V(e[c*4],e[c*4+1],e[c*4+2]);};
+function solve6(M,b){const n=6;M=M.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];for(let k=i+1;k<n;k++){const f=M[k][i]/M[i][i];for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i];}return x;}
+let TCPLEN=0.2;
+function ikErr(p,psi,q,tl,pt){const T=fk(q),D2=dirs(psi,tl,pt);const x6=col(T[6],0),y6=col(T[6],1),z6=col(T[6],2);const ptt=col(T[6],3).addScaledVector(z6,TCPLEN);
+  const ep=p.clone().sub(ptt),eo=x6.clone().cross(D2.X).add(y6.clone().cross(D2.Y)).add(z6.clone().cross(D2.Z)).multiplyScalar(.5);return {T,pt:ptt,e:[ep.x,ep.y,ep.z,eo.x,eo.y,eo.z]};}
+function ik(p,psi,q,iters,tl,pt){q=q.slice();for(let it=0;it<iters;it++){const {T,pt:pp,e}=ikErr(p,psi,q,tl,pt);if(Math.hypot(...e)<1e-8)break;
+  const J=[];for(let i=0;i<6;i++){const z=col(T[i],2),o=col(T[i],3),v=z.clone().cross(pp.clone().sub(o));J.push([v.x,v.y,v.z,z.x,z.y,z.z]);}
+  const JJ=[0,1,2,3,4,5].map(r=>[0,1,2,3,4,5].map(c=>{let s=0;for(let i=0;i<6;i++)s+=J[i][r]*J[i][c];return s+(r===c?1e-5:0);}));const y=solve6(JJ,e);const dq=[0,1,2,3,4,5].map(i=>{let s=0;for(let r=0;r<6;r++)s+=J[i][r]*y[r];return s;});const m=Math.max(...dq.map(Math.abs)),k=m>0.25?0.25/m:1;for(let i=0;i<6;i++)q[i]+=dq[i]*k;}return q;}
+/* world tool pose -> robot base frame; the base yaw turns psi and the tilt/pitch axes along with it */
+const toBase=(R,p,psi)=>{const b=BASES[R],c=Math.cos(-b.yaw),s=Math.sin(-b.yaw),x=p.x-b.x,y=p.y-b.y;return {p:V(x*c-y*s,x*s+y*c,p.z-b.z),psi:psi-b.yaw};};
+const Q0={A:[-0.55,-1.9,-1.75,-1.06,1.571,0.0],B:[0.55,-1.9,-1.75,-1.06,1.571,0.0]};
+let seeds={A:[],B:[]},ikMax=0,ikMaxAt=0,ikErrs={A:[],B:[]};
+function buildSeeds(){ikMax=0;['A','B'].forEach(R=>{seeds[R]=[];ikErrs[R]=[];let q=Q0[R].slice();const h=toBase(R,HOME[R].p,HOME[R].psi);q=ik(h.p,h.psi,q,200);
+  for(let t=0;t<=comp.T+1e-6;t+=0.1){const s=tcpAt(R,t),b=toBase(R,s.p,s.psi);q=ik(b.p,b.psi,q,40,s.tilt,s.pitch);seeds[R].push(q);const e=ikErr(b.p,b.psi,q,s.tilt,s.pitch).e;const er=Math.hypot(e[0],e[1],e[2]);ikErrs[R].push(er);if(er>ikMax){ikMax=er;ikMaxAt=t;}}});}
+
+/* ================= SCENE ================= */
+window.__stage='starting WebGL';
+const view=document.getElementById('view'),canvas=document.getElementById('c');
+const LOW=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();__report('drawing','the graphics context was lost (the device may be short on GPU memory). Reload to retry.');});
+let glErr="";
+function glProbe(){try{const c=document.createElement('canvas');return c.getContext('webgl2')?'webgl2':c.getContext('webgl')?'webgl':'none';}catch(e){return 'error: '+e.message;}}
+function makeR(o){const tries=[o,Object.assign({},o,{antialias:false}),Object.assign({},o,{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false})];
+  for(const opt of tries){try{return new THREE.WebGLRenderer(opt);}catch(e){glErr=e.message||'WebGL unavailable';}}
+  if(o.canvas===canvas)showFallback();
+  return {setPixelRatio(){},setSize(){},render(){},shadowMap:{},domElement:o.canvas,stub:true};}
+function showFallback(){const v=document.createElement('img');Object.assign(v,{src:'done.png',alt:'The wired cabinet: DIN rail, breaker and contactor, three wires through the ducts'});
+  v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4';view.appendChild(v);
+  const n=document.createElement('div');n.style.cssText='position:absolute;left:12px;right:12px;top:12px;z-index:6;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:14px;border-left:3px solid var(--red)';
+  n.textContent='This browser did not give the page a WebGL context ('+glProbe()+'), so a still of the finished cabinet shows instead. The step table and readouts below still work. In Firefox, turn on hardware acceleration in Settings, then reload.';view.appendChild(n);
+  view.querySelector('.camctl').hidden=true;view.querySelector('.phase').hidden=true;document.getElementById('tags').hidden=true;}
+const renderer=makeR({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(LOW?1.5:2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.003,20);cam.up.set(0,0,1);
+const controls=new THREE.OrbitControls(cam,canvas);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6d727a,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.05);sun.position.set(0.7,-0.5,2.0);sun.target.position.set(0,0,0);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
+Object.assign(sun.shadow.camera,{left:-1.0,right:1.0,top:1.0,bottom:-1.0,near:0.5,far:4.5});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.0006;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.45);fill.position.set(-0.8,-0.9,0.9);scene.add(fill);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.55,metalness:0.05},o));
+const mat={table:M(0xaeb3b9,{roughness:.9}),alu:M(0xbcc2c8,{metalness:.55,roughness:.38}),aluDark:M(0x8d949b,{metalness:.5,roughness:.45}),anod:M(0x26282b,{roughness:.6,metalness:.2}),
+  cab:M(0xd9dad3,{roughness:.6,metalness:.15}),cabIn:M(0xcfd0c9,{roughness:.65,metalness:.1}),galv:M(0xb8bdc1,{metalness:.6,roughness:.42}),duct:M(0x9fa29e,{roughness:.7}),
+  rail:M(0xc7ccd0,{metalness:.7,roughness:.32}),dev:M(0xeceee9,{roughness:.55}),devDark:M(0x3b3e43,{roughness:.55}),orange:M(0xf07d00,{roughness:.5}),hole:M(0x101010,{roughness:.9}),
+  tin:M(0xe4e7ea,{metalness:.55,roughness:.3}),collar:M(0x161616,{roughness:.55}),steel:M(0x7e848a,{metalness:.75,roughness:.35}),zinc:M(0xb9bcc0,{metalness:.7,roughness:.3}),
+  driver:M(0x2c3e5a,{roughness:.5,metalness:.2}),rubber:M(0x151515,{roughness:.9}),
+  d405:M(0x2b2d30,{roughness:.45,metalness:.35}),d405Face:M(0x0b0c0e,{roughness:.12,metalness:.4}),lens:M(0x0a0c12,{roughness:.05,metalness:.8}),tip:M(0x3d6f9e,{roughness:.45,metalness:.25}),
+  roller:M(0x101010,{roughness:.8}),saddle:M(0xf2f2ee,{roughness:.6})};
+function box(sx,sy,sz,m,x,y,z,parent,obst){const g=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);g.position.set(x,y,z);g.castShadow=g.receiveShadow=true;if(obst)g.userData.obst=obst;(parent||scene).add(g);return g;}
+function cylZ(r,z0,z1,m,x,y,parent,seg,obst){const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z1-z0,seg||32),m);g.rotation.x=PI/2;g.position.set(x,y,(z0+z1)/2);g.castShadow=g.receiveShadow=true;if(obst)g.userData.obst=obst;(parent||scene).add(g);return g;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
+function labelPlane(txt,w,h,parent,x,y,z,rx,rz,bg,fg){const t=canvasTex(256,Math.round(256*h/w),(g,W,H)=>{g.fillStyle=bg||'#26282b';g.fillRect(0,0,W,H);g.fillStyle=fg||'#e8e8e8';g.font=`800 ${Math.round(H*0.62)}px Arial`;g.textAlign='center';g.fillText(txt,W/2,H*0.76);});
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M(0xffffff,{map:t}));p.position.set(x,y,z);p.rotation.set(rx||0,0,rz||0);(parent||scene).add(p);return p;}
+
+window.__stage='building the cell';
+box(1.9,1.35,0.04,mat.table,0.06,0.04,-0.02,null,'table').castShadow=false;
+['A','B'].forEach(R=>{const b=BASES[R];box(0.2,0.2,0.012,mat.aluDark,b.x,b.y,0.006,null,'base plate '+R);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([i,j])=>cylZ(0.006,0.012,0.015,mat.anod,b.x+i*0.085,b.y+j*0.085,null,16));});
+
+/* ---- cabinet on its back ---- */
+const CABG=new THREE.Group();scene.add(CABG);
+{const W=CAB.W,H=CAB.H,t=CAB.t,z0=CAB.foot,zt=z0+CAB.D;
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([i,j])=>box(0.03,0.03,z0,mat.rubber,i*(W/2-0.03),j*(H/2-0.03),z0/2,CABG));
+  box(W,H,t,mat.cab,0,0,z0+t/2,CABG,'cabinet');
+  box(t,H,CAB.D,mat.cab,-W/2+t/2,0,z0+CAB.D/2,CABG,'cabinet wall');box(t,H,CAB.D,mat.cab,W/2-t/2,0,z0+CAB.D/2,CABG,'cabinet wall');
+  box(W,t,CAB.D,mat.cab,0,-H/2+t/2,z0+CAB.D/2,CABG,'cabinet wall');box(W,t,CAB.D,mat.cab,0,H/2-t/2,z0+CAB.D/2,CABG,'cabinet wall');
+  /* folded door frame around the opening, 14 mm deep, and the door gasket channel */
+  const f=0.014;box(f,H-2*t,0.0015,mat.cab,-W/2+t+f/2,0,zt-0.00075,CABG,'cabinet frame');box(f,H-2*t,0.0015,mat.cab,W/2-t-f/2,0,zt-0.00075,CABG,'cabinet frame');
+  box(W-2*t-2*f,f,0.0015,mat.cab,0,-H/2+t+f/2,zt-0.00075,CABG,'cabinet frame');box(W-2*t-2*f,f,0.0015,mat.cab,0,H/2-t-f/2,zt-0.00075,CABG,'cabinet frame');
+  /* hinge blocks of the removed door on the left wall */
+  [-0.1,0.1].forEach(y=>box(0.012,0.03,0.02,mat.anod,-W/2-0.006,y,zt-0.012,CABG));
+  /* mounting plate on standoffs */
+  box(PLATE.W,PLATE.H,PLATE.t,mat.galv,0,0,ZPL-PLATE.t/2,CABG,'mounting plate');
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([i,j])=>cylZ(0.005,z0+t,ZPL-PLATE.t,mat.zinc,i*0.185,j*0.135,CABG,12));
+  /* earth stud and label */
+  cylZ(0.003,ZPL,ZPL+0.015,mat.zinc,-0.19,-0.14,CABG,12);
+  labelPlane('=+CAB1',0.05,0.012,CABG,0,-H/2+0.03,ZPL+0.0002,0,0,'#f2f2ee','#26282b');}
+/* tapped M5 holes in the plate (true positions; the rail covers them) */
+const holeMk=[0,1].map(j=>{const m=new THREE.Mesh(new THREE.CircleGeometry(2.5*MM,20),mat.hole);m.position.z=ZPL+0.00005;CABG.add(m);return m;});
+/* ---- wiring ducts: slotted, cover off ---- */
+const DUCTG=new THREE.Group();CABG.add(DUCTG);
+function buildDucts(){const nF=[];
+  const fingerGeo=new THREE.BoxGeometry(1,1,1);
+  DUCTS.forEach(d=>{const L=d.a1-d.a0,mid=(d.a0+d.a1)/2,isX=d.ax==='x',P=(a,c,z)=>isX?[a,c,z]:[c,a,z],S=(a,c,z)=>isX?[a,c,z]:[c,a,z];
+    const bx=(sa,sc,sz,a,c,z,obst)=>{const s=S(sa,sc,sz),p=P(a,c,z);return box(s[0],s[1],s[2],mat.duct,p[0],p[1],p[2],DUCTG,obst);};
+    bx(L,DUCT.w,DUCT.base,mid,d.c,ZPL+DUCT.base/2,'duct');
+    /* side walls; the vertical ducts are open where a horizontal duct joins */
+    [-1,1].forEach(sd=>{const wc=d.c+sd*(DUCT.w/2-DUCT.wall/2);let pieces=[[d.a0,d.a1]];
+      if(!isX&&sd===-Math.sign(d.c))pieces=[[d.a0,-0.1125],[-0.0875,0.0875],[0.1125,d.a1]];
+      pieces.forEach(([a0,a1])=>{const l=a1-a0,m=(a0+a1)/2;
+        bx(l,DUCT.wall,DUCT.solid,m,wc,ZPL+DUCT.base+DUCT.solid/2,'duct');
+        const fh=DUCT.h-DUCT.base-DUCT.solid,fw=DUCT.pitch-DUCT.slot,n=Math.floor(l/DUCT.pitch);
+        for(let j=0;j<n;j++){const a=a0+(j+0.5)*DUCT.pitch+(l-n*DUCT.pitch)/2;nF.push({p:P(a,wc,ZPL+DUCT.base+DUCT.solid+fh/2),s:S(fw,DUCT.wall,fh)});}
+        /* collision proxy for the finger row (wire simulation and collision check) */
+        const pr=bx(l,DUCT.wall,fh,m,wc,ZPL+DUCT.base+DUCT.solid+fh/2,'duct');pr.visible=false;pr.castShadow=false;});});
+    /* end caps of the vertical ducts */
+    if(!isX)[d.a0,d.a1].forEach(a=>bx(DUCT.wall,DUCT.w,DUCT.h,a,d.c,ZPL+DUCT.h/2,'duct'));});
+  const IM=new THREE.InstancedMesh(fingerGeo,mat.duct,nF.length);const m4=new THREE.Matrix4();
+  nF.forEach((f,i)=>{m4.compose(V(...f.p),new THREE.Quaternion(),V(...f.s));IM.setMatrixAt(i,m4);});IM.castShadow=IM.receiveShadow=true;DUCTG.add(IM);}
+buildDucts();
+
+/* ---- parts ---- */
+const OBJG={};
+/* DIN rail TS35 x 7.5: origin at the centre of the web underside, x along the rail */
+function buildRail(){const g=new THREE.Group();const L=RAILD.L,sh=new THREE.Shape(),y=v=>v*MM;
+  sh.moveTo(y(-12.5),0);sh.lineTo(y(12.5),0);sh.lineTo(y(12.5),y(6.5));sh.lineTo(y(17.5),y(6.5));sh.lineTo(y(17.5),y(7.5));sh.lineTo(y(11.5),y(7.5));sh.lineTo(y(11.5),y(1));
+  sh.lineTo(y(-11.5),y(1));sh.lineTo(y(-11.5),y(7.5));sh.lineTo(y(-17.5),y(7.5));sh.lineTo(y(-17.5),y(6.5));sh.lineTo(y(-12.5),y(6.5));sh.lineTo(y(-12.5),0);
+  const G=new THREE.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false});
+  G.applyMatrix4(new THREE.Matrix4().set(0,0,1,-L/2, 1,0,0,0, 0,1,0,0, 0,0,0,1));   // extrusion along x, profile across y and up z
+  const m=new THREE.Mesh(G,mat.rail);m.castShadow=m.receiveShadow=true;m.name='DIN rail';g.add(m);
+  /* slots 5.2 x 15 on 25 mm pitch */
+  for(let x=-L/2+0.0125;x<L/2-0.005;x+=0.025){const s=new THREE.Mesh(new THREE.PlaneGeometry(0.015,0.0052),mat.hole);s.position.set(x,0,0.00102);g.add(s);}
+  /* collision proxy */
+  const pr=box(L,0.035,0.0075,mat.rail,0,0,0.00375,g,'DIN rail');pr.visible=false;
+  return g;}
+/* push-in device: origin on the rail centreline in the lip plane, x along the rail, y to the cabinet top, z out */
+function buildDevice(D){const d=DEV[D],g=new THREE.Group(),w=d.w*MM,h=d.h*MM,sh=d.sh*MM,body=D==='mcb'?mat.dev:mat.devDark,acc=D==='mcb'?mat.devDark:mat.dev;
+  const b=(sx,sy,sz,m,x,y,z,nm)=>{const me=box(sx,sy,sz,m,x,y,z,g);if(nm)me.name=nm;return me;};
+  b(w,h,sh,body,0,0,sh/2,'device');
+  b(w,d.frH*MM,(d.fr-d.sh)*MM,body,0,0,sh+(d.fr-d.sh)*MM/2,'device front');
+  /* rail clip at the back: hook (top) and spring latch slider (bottom) */
+  b(w*0.5,0.008,0.004,mat.anod,0,-h/2+0.004,0.002);
+  /* terminals on both ends: funnel entries on the end face, orange release buttons on the shoulder */
+  [-1,1].forEach(sd=>d.xs.forEach(x=>{const fe=new THREE.Mesh(new THREE.PlaneGeometry(3.6*MM,3.6*MM),mat.hole);fe.position.set(x*MM,sd*(h/2+0.00005),TERM.z*MM);fe.rotation.set(sd*-PI/2,0,0);g.add(fe);
+    b(4.2*MM,5*MM,1.6*MM,mat.orange,x*MM,sd*(h/2-0.0055),sh+0.8*MM);}));
+  if(D==='mcb'){/* toggle handle across the three poles and a label */
+    b(0.046,0.012,0.012,mat.devDark,0,0.004,d.fr*MM+0.006,'toggle');
+    const t=canvasTex(256,96,(c,W,H)=>{c.fillStyle='#eceee9';c.fillRect(0,0,W,H);c.fillStyle='#222';c.font='800 44px Arial';c.fillText('C16',16,58);c.font='600 22px Arial';c.fillText('400V~  6kA',120,40);c.fillText('3P',120,72);});
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(w*0.9,0.016),M(0xffffff,{map:t}));p.position.set(0,-0.014,d.fr*MM+0.0001);g.add(p);
+    [-18,0,18].forEach((x,i)=>{const t2=canvasTex(64,32,(c,W,H)=>{c.fillStyle='#eceee9';c.fillRect(0,0,W,H);c.fillStyle='#222';c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+2),W/2,24);});
+      const q=new THREE.Mesh(new THREE.PlaneGeometry(0.009,0.0045),M(0xffffff,{map:t2}));q.position.set(x*MM,-h/2+0.016,sh+0.0001);g.add(q);});}
+  else{/* contactor: coil terminals, indicator window, label */
+    b(w*0.92,0.012,0.006,mat.dev,0,0.016,d.fr*MM+0.003);
+    b(0.012,0.008,0.003,M(0x2a6e2a),0,-0.006,d.fr*MM+0.0015);
+    const t=canvasTex(256,96,(c,W,H)=>{c.fillStyle='#3b3e43';c.fillRect(0,0,W,H);c.fillStyle='#e8e8e8';c.font='800 34px Arial';c.fillText('AC-3  4kW',14,48);c.font='600 22px Arial';c.fillText('A1  24V DC  A2',14,82);});
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(w*0.9,0.016),M(0xffffff,{map:t}));p.position.set(0,-0.019,d.fr*MM+0.0001);g.add(p);
+    [-13,0,13].forEach((x,i)=>{const t2=canvasTex(64,32,(c,W,H)=>{c.fillStyle='#3b3e43';c.fillRect(0,0,W,H);c.fillStyle='#eee';c.font='700 20px Arial';c.textAlign='center';c.fillText(`${2*i+1}/L${i+1}`,W/2,23);});
+      const q=new THREE.Mesh(new THREE.PlaneGeometry(0.011,0.0055),M(0xffffff,{map:t2}));q.position.set(x*MM,h/2-0.016,sh+0.0001);g.add(q);});}
+  g.traverse(o=>{if(o.isMesh&&o.geometry.type==='BoxGeometry'&&o.name==='device')o.userData.obst=D==='mcb'?'circuit breaker':'contactor';if(o.isMesh&&o.name==='device front')o.userData.obst=D==='mcb'?'circuit breaker':'contactor';});
+  return g;}
+/* electric screwdriver with a gripping block: origin at the block centre, axis along -z */
+function buildDriver(){const g=new THREE.Group();
+  const blk=box(0.020,0.026,0.020,mat.alu,0,0,0,g);blk.name='screwdriver';
+  [-1,1].forEach(s=>box(0.0012,0.008,0.006,mat.anod,s*0.0102,0,-0.004,g));          // nose slots
+  box(0.03,0.03,0.006,mat.aluDark,0,0,-0.013,g).name='screwdriver';
+  const bd=cylZ(0.016,-0.16,-0.016,mat.driver,0,0,g,28);bd.name='screwdriver';
+  cylZ(0.0165,-0.07,-0.05,mat.rubber,0,0,g,28);
+  box(0.006,0.012,0.004,mat.orange,0,-0.016,-0.03,g);
+  const sp=new THREE.Group();g.add(sp);g.userData.spin=sp;
+  cylZ(0.008,-0.182,-0.16,mat.steel,0,0,sp,16).name='screwdriver';
+  cylZ(0.0022,BITLEN*-1+0.0005,-0.182,mat.steel,0,0,sp,6);
+  box(0.0016,0.0005,0.02,mat.zinc,0,0,-0.17,sp);
+  return g;}
+function buildScrew(){const g=new THREE.Group();
+  const hd=new THREE.Mesh(new THREE.CylinderGeometry(SCREW.headD/2*MM,SCREW.headD/2*MM,SCREW.head*MM,24),mat.zinc);hd.rotation.x=PI/2;hd.position.z=-SCREW.head/2*MM;hd.castShadow=true;g.add(hd);
+  const ws=new THREE.Mesh(new THREE.CylinderGeometry(5.5*MM,5.5*MM,0.8*MM,24),mat.zinc);ws.rotation.x=PI/2;ws.position.z=-(SCREW.head+0.4)*MM;g.add(ws);
+  const sk=new THREE.Mesh(new THREE.CylinderGeometry(2.5*MM,2.5*MM,SCREW.len*MM,12),mat.zinc);sk.rotation.x=PI/2;sk.position.z=-(SCREW.head+0.8+SCREW.len/2)*MM;sk.castShadow=true;g.add(sk);
+  [0,PI/2].forEach(a=>{const r=box(3.4*MM,0.8*MM,0.3*MM,mat.hole,0,0,0.00005,g);r.rotation.z=a;});
+  return g;}
+OBJG.rail=buildRail();OBJG.mcb=buildDevice('mcb');OBJG.con=buildDevice('con');OBJG.driver=buildDriver();OBJG.s1=buildScrew();OBJG.s2=buildScrew();
+Object.entries(OBJG).forEach(([n,g])=>{g.matrixAutoUpdate=false;scene.add(g);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.part=n;}});});
+
+/* ---- nests, tool holder and screw presenter ---- */
+{const n=NEST.rail;box(0.34,0.05,n.z,mat.aluDark,n.x,n.y,n.z/2,null,'rail nest');[-0.12,0,0.12].forEach(x=>{box(0.012,0.05,0.006,mat.anod,n.x+x,n.y,n.z-0.003);});
+  [-1,1].forEach(s=>box(0.30,0.004,0.008,mat.anod,n.x,n.y+s*0.0275,n.z+0.004,null,'rail nest'));
+  labelPlane('TS35',0.05,0.012,null,n.x-0.13,n.y-0.0251,n.z*0.5,PI/2,0);}
+['mcb','con'].forEach(D=>{const n=NEST[D],d=DEV[D];box(0.11,0.13,n.z,mat.aluDark,n.x,n.y,n.z/2,null,'nest');
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([i,j])=>box(0.008,0.008,0.012,mat.anod,n.x+i*(d.w/2+6)*MM,n.y+j*(d.h/2+6)*MM,n.z+0.006,null,'nest'));});
+{const n=NEST.driver;box(0.08,0.08,0.01,mat.aluDark,n.x+0.03,n.y,0.005,null,'tool holder');box(0.016,0.016,0.13,mat.aluDark,n.x+0.05,n.y,0.075,null,'tool holder');
+  box(0.05,0.012,0.008,mat.anod,n.x+0.028,n.y,0.136,null,'tool holder');
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.0205,0.004,10,28),mat.anod);ring.position.set(n.x,n.y,0.136);ring.castShadow=true;scene.add(ring);
+  cylZ(0.012,0.01,0.03,mat.rubber,n.x,n.y,null,20);}
+{const n=NEST.screw;box(0.06,0.05,n.z-SCREW.head*MM,mat.aluDark,n.x,n.y,(n.z-SCREW.head*MM)/2,null,'screw presenter');box(0.04,0.03,0.02,mat.anod,n.x+0.03,n.y,0.01);
+  labelPlane('M5',0.025,0.01,null,n.x,n.y-0.0251,0.03,PI/2,0);}
+
+/* ---- wire feeder: guide along +x behind the cabinet, drive rollers, tail presenter ---- */
+const RAILG=new THREE.Group();RAILG.position.set(0,RAIL.y,0);RAILG.rotation.z=-PI/2;scene.add(RAILG);const FEED={};
+{const L=RAIL.end-RAIL.front+0.02,yc=(RAIL.front+RAIL.end)/2+0.01;
+  box(0.03,L,0.03,mat.alu,0,yc,RAIL.z-0.03,RAILG,'feeder');
+  for(let y=RAIL.front;y<=RAIL.end+1e-6;y+=RAIL.saddle)box(0.016,0.003,0.016,mat.saddle,0,y+0.0015,RAIL.z-0.0024-0.008+0.0009,RAILG,'feeder');
+  [RAIL.front+0.04,RAIL.end-0.04].forEach(y=>{box(0.02,0.02,RAIL.z-0.03,mat.aluDark,0,y,(RAIL.z-0.03)/2,RAILG,'feeder');box(0.09,0.06,0.006,mat.aluDark,0,y,0.003,RAILG,'feeder');});
+  box(0.12,0.12,0.11,mat.anod,0,RAIL.end+0.07,0.055,RAILG,'feeder');
+  FEED.rollers=[-1,1].map(sx=>{const gR=new THREE.Group();gR.position.set(sx*(0.012+WIRE.d/2*MM),DRIVE_X,0);RAILG.add(gR);
+    cylZ(0.012,RAIL.z-0.008,RAIL.z+0.010,mat.roller,0,0,gR,32,'feeder');box(0.004,0.0016,0.0005,mat.saddle,0.008,0,RAIL.z+0.0103,gR);box(0.004,0.0016,0.0005,mat.saddle,-0.008,0,RAIL.z+0.0103,gR);
+    cylZ(0.003,RAIL.z+0.010,RAIL.z+0.016,mat.alu,0,0,gR,12);box(0.03,0.034,0.034,mat.anod,sx*0.043,DRIVE_X,RAIL.z+0.001,RAILG,'feeder');return gR;});
+  box(0.116,0.012,0.004,mat.aluDark,0,DRIVE_X,RAIL.z+0.02,RAILG,'feeder');
+  const pl=labelPlane('WIRE FEEDER',0.1,0.025,RAILG,0,RAIL.end+0.0101,0.075,PI/2,0);pl.rotation.set(PI/2,PI,0);
+  const car=new THREE.Group();car.position.set(0,PRES_X,RAIL.z);RAILG.add(car);FEED.car=car;
+  const mv=m=>{m.userData.moving=true;return m;};
+  mv(box(0.004,0.004,0.026,mat.alu,0,0,-0.017,car,'feeder presenter'));
+  mv(box(0.0094,0.004,0.0014,mat.anod,0,0,-0.0052,car,'feeder presenter'));
+  FEED.jaws=[-1,1].map(sx=>mv(box(0.0012,0.004,0.0064,mat.anod,sx*0.0035,0,-0.001,car,'feeder presenter')));}
+
+/* ================= WIRES AND FERRULES ================= */
+const wireFPS=60,RAD=8,SUB=3;
+function tubeGeo(NR){const g=new THREE.BufferGeometry(),pos=new Float32Array(NR*RAD*3),nor=new Float32Array(NR*RAD*3),idx=[];for(let i=0;i<NR-1;i++)for(let j=0;j<RAD;j++){const a=i*RAD+j,b=i*RAD+(j+1)%RAD,c=(i+1)*RAD+j,d=(i+1)*RAD+(j+1)%RAD;idx.push(a,c,b,b,c,d);}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setIndex(idx);return g;}
+/* ferrule: local x from the pin tip (0) to the rear of the collar (14 mm) */
+function makeFerrule(){const g=new THREE.Group();
+  const pin=new THREE.CylinderGeometry(FER.pinD/2*MM,FER.pinD/2*MM,FER.pin*MM,14);pin.rotateZ(PI/2);const pm=new THREE.Mesh(pin,mat.tin);pm.position.x=FER.pin/2*MM;pm.castShadow=true;g.add(pm);
+  const cg=new THREE.CylinderGeometry(FER.colD/2*MM,2.3/2*MM,(FER.L-FER.pin)*MM,16);cg.rotateZ(-PI/2);const cm=new THREE.Mesh(cg,mat.collar);cm.position.x=(FER.pin+(FER.L-FER.pin)/2)*MM;cm.castShadow=true;g.add(cm);
+  g.visible=false;scene.add(g);return g;}
+const WIRES=[...Array(NWIRE)].map((_,k)=>{const n=Math.round((WL[k]-2*FER.L)/WIRE.seg)+1,seg=(WL[k]-2*FER.L)/(n-1),NR=(n-1)*SUB+1;const geo=tubeGeo(NR),m=new THREE.Mesh(geo,M(WIRE_COL[k],{roughness:.5}));m.castShadow=true;m.frustumCulled=false;m.visible=false;scene.add(m);
+  const S=[...Array(n)].map((_,j)=>FER.L+j*seg);
+  return {k,n,seg,NR,S,geo,mesh:m,cA:makeFerrule(),cB:makeFerrule(),rec:null,lastF:null,pts:[...Array(n)].map(()=>V(0,0,0))};});
+/* wire ends in the guide */
+const tipA0=k=>V(RAIL.front-EP.w[k].protA*MM,RAIL.y,RAIL.z);
+const tipB0=k=>V(RAIL.front+(WL[k]-EP.w[k].lmax)*MM,RAIL.y,RAIL.z+LIFT*MM);
+
+/* wire simulation: position-based dynamics, recorded once per program so the timeline can be scrubbed.
+   Wires are simulated one after another; a new wire collides with the settled earlier ones, the ducts,
+   the devices and the cabinet, and runs through robot A's fingers while A lays it into the ducts. */
+let OBST_AABB=[],BOXGRID=new Map();const BG=0.02,bkey=(i,j,l)=>i*73856093^j*19349663^l*83492791;
+function buildBoxGrid(r){BOXGRID=new Map();OBST_AABB.forEach((B,n)=>{const lo=[B.min.x-r,B.min.y-r,B.min.z-r].map(v=>Math.floor(v/BG)),hi=[B.max.x+r,B.max.y+r,B.max.z+r].map(v=>Math.floor(v/BG));
+  for(let i=lo[0];i<=hi[0];i++)for(let j=lo[1];j<=hi[1];j++)for(let l=lo[2];l<=hi[2];l++){const k=bkey(i,j,l);let c=BOXGRID.get(k);if(!c)BOXGRID.set(k,c=[]);c.push(B);}});}
+const GRID=0.015,gkey=(i,j,l)=>i*73856093^j*19349663^l*83492791;
+function segGrid(list,r){const G=new Map();list.forEach((sg,n)=>{const [a,b]=sg;const lo=[0,1,2].map(c=>Math.floor((Math.min(a[c],b[c])-r)/GRID)),hi=[0,1,2].map(c=>Math.floor((Math.max(a[c],b[c])+r)/GRID));
+  for(let i=lo[0];i<=hi[0];i++)for(let j=lo[1];j<=hi[1];j++)for(let l=lo[2];l<=hi[2];l++){const key=gkey(i,j,l);let c=G.get(key);if(!c)G.set(key,c=[]);c.push(n);}});return G;}
+const _d1=V(0,0,0),_d2=V(0,0,0),_r=V(0,0,0),_c1=V(0,0,0),_c2=V(0,0,0);
+function segSeg(p1,q1,p2,q2){_d1.subVectors(q1,p1);_d2.subVectors(q2,p2);_r.subVectors(p1,p2);const a=_d1.dot(_d1),e=_d2.dot(_d2),f=_d2.dot(_r);let s,t;
+  const c=_d1.dot(_r),b=_d1.dot(_d2),den=a*e-b*b;s=den>1e-14?clamp((b*f-c*e)/den,0,1):0;t=e>1e-14?(b*s+f)/e:0;
+  if(t<0){t=0;s=clamp(-c/a,0,1);}else if(t>1){t=1;s=clamp((b-c)/a,0,1);}
+  _c1.copy(p1).addScaledVector(_d1,s);_c2.copy(p2).addScaledVector(_d2,t);return [s,t,_c1.distanceToSquared(_c2)];}
+/* duct retention: once a node lies well inside a duct channel it stays in the channel (the comb fingers and friction hold it); it can still slide along */
+const DCH=DUCTS.map(d=>{const hw=DUCT.w/2-DUCT.wall,isX=d.ax==='x',e=isX?0.0075:0;const a0=d.a0-e,a1=d.a1+e;
+  return isX?{x0:a0,x1:a1,y0:d.c-hw,y1:d.c+hw}:{x0:d.c-hw,x1:d.c+hw,y0:a0+DUCT.wall,y1:a1-DUCT.wall};});
+const DZ0=ZPL+DUCT.base,DZ1=ZPL+DUCT.h;
+function simulateWire(k,others){
+  const ev=comp.ev,W=EP.w[k],WW=WIRES[k],fd=ev.feed[k];if(!fd)return null;
+  const attB=ev.attach.B[k],rA=ev.release.A[k],rB=ev.release.B[k];
+  const tS=Math.max(0,fd.t0),tE=Math.min(comp.T,rA!=null&&rB!=null?Math.max(rA,rB)+3:comp.T);
+  const dt=1/240,n=WW.n,S_NODE=WW.S,P=new Float32Array(n*3),Q=new Float32Array(n*3),inv=new Float32Array(n);
+  const nf=Math.ceil((tE-tS)*wireFPS)+2,F=new Float32Array(nf*n*3);
+  const front=V(RAIL.front,RAIL.y,RAIL.z),inDir=V(1,0,0);
+  const feedEll=t=>W.protA-SLIDE*(1-mj(clamp((t-fd.t0)/(fd.t1-fd.t0),0,1)));let ell=feedEll(tS),taut=0;
+  const railPos=(s,el,out)=>{out.copy(front).addScaledVector(inDir,(s-el)*MM);return out;};
+  const tmp=V(0,0,0);for(let j=0;j<n;j++){railPos(S_NODE[j],ell,tmp);P[3*j]=Q[3*j]=tmp.x;P[3*j+1]=Q[3*j+1]=tmp.y;P[3*j+2]=Q[3*j+2]=tmp.z;}
+  const kb=W.stiff,g=-9.81*dt*dt,rest=WW.seg*MM,rest2=2*rest,r=WIRE.d/2*MM;
+  const OS=[];others.forEach(o=>{const L=o.F.length/(o.n*3)-1,b=L*o.n*3;for(let j=0;j<o.n-1;j++){const i=b+3*j;OS.push([[o.F[i],o.F[i+1],o.F[i+2]],[o.F[i+3],o.F[i+4],o.F[i+5]]]);}});
+  const OSV=OS.map(([a,b])=>[V(...a),V(...b)]),OG=segGrid(OS,2*r);
+  const set=(j,v)=>{P[3*j]=v.x;P[3*j+1]=v.y;P[3*j+2]=v.z;Q[3*j]=v.x;Q[3*j+1]=v.y;Q[3*j+2]=v.z;inv[j]=0;};
+  const pa=V(0,0,0),pb=V(0,0,0),ca=V(0,0,0),cb=V(0,0,0),cx=V(0,0,0),seen=new Set();const cap=new Uint8Array(n);let ringJ=-1,ringCur=-1;
+  const ellTrace=[];let fi=0;const steps=Math.ceil((tE-tS)/dt)+1;
+  for(let st=0;st<=steps;st++){const t=tS+st*dt;inv.fill(1);
+    const eA=endPose('A',k,t),eB=endPose('B',k,t);const inRail=attB==null||t<attB;
+    if(ev.attach.A[k]==null||t<ev.attach.A[k])ell=feedEll(t);
+    else if(inRail&&eA&&eA!=='free'){const grip=eA.tip.clone().addScaledVector(eA.u,-WIRE.sGrip*MM);const need=WIRE.sGrip+grip.distanceTo(front)/MM*1.02;if(need>W.lmax+3)taut=Math.max(taut,need-W.lmax);ell=clamp(Math.max(ell,need),ell,W.lmax);}
+    const lf=presLift(k,t)*LIFT*MM;
+    if(inRail){for(let j=0;j<n;j++){const s=S_NODE[j];if(s>ell||(!eA&&s<=ell)){railPos(s,ell,tmp);if(lf)tmp.z+=lf*clamp((s-(WL[k]-45))/20,0,1);set(j,tmp);}}}
+    if(eA&&eA!=='free'){const p0=eA.tip.clone().addScaledVector(eA.u,-FER.L*MM);set(0,p0);set(1,p0.clone().addScaledVector(eA.u,-rest));}
+    if(eB&&eB!=='free'){const p0=eB.tip.clone().addScaledVector(eB.u,-FER.L*MM);set(n-1,p0);set(n-2,p0.clone().addScaledVector(eB.u,-rest));}
+    /* ring: robot A's fingers, open a little, run along the wire; it slides between the noses */
+    let ring=false;const sbk=tcpAt('B',t),lay=!!(sbk.g&&sbk.g.kind==='lay');const sa=tcpAt('A',t);if(rA!=null&&t>=rA&&(rB==null||t<rB)&&sa.g&&sa.g.kind==='trace'){ring=true;const D=dirs(sa.psi,sa.tilt,sa.pitch);ca.copy(sa.p);cb.copy(D.Y);cx.copy(D.X);}
+    if(!ring)ringCur=-1;const free=inv.some(x=>x>0);
+    if(free){
+    for(let j=0;j<n;j++){if(!inv[j])continue;const i=3*j;const vx=(P[i]-Q[i])*0.99,vy=(P[i+1]-Q[i+1])*0.99,vz=(P[i+2]-Q[i+2])*0.99;Q[i]=P[i];Q[i+1]=P[i+1];Q[i+2]=P[i+2];P[i]+=vx;P[i+1]+=vy;P[i+2]+=vz+g;}
+    for(let it=0;it<20;it++){
+      for(let j=0;j<n-1;j++){const a=3*j,b=a+3,wa=inv[j],wb=inv[j+1];if(!wa&&!wb)continue;const dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],d=Math.hypot(dx,dy,dz)||1e-9,c=(d-rest)/d/(wa+wb);P[a]+=wa*c*dx;P[a+1]+=wa*c*dy;P[a+2]+=wa*c*dz;P[b]-=wb*c*dx;P[b+1]-=wb*c*dy;P[b+2]-=wb*c*dz;}
+      for(let j=0;j<n-2;j++){const a=3*j,b=a+6,wa=inv[j],wb=inv[j+2];if(!wa&&!wb)continue;const dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],d=Math.hypot(dx,dy,dz)||1e-9;if(d>=rest2)continue;const c=kb*(d-rest2)/d/(wa+wb);P[a]+=wa*c*dx;P[a+1]+=wa*c*dy;P[a+2]+=wa*c*dz;P[b]-=wb*c*dx;P[b+1]-=wb*c*dy;P[b+2]-=wb*c*dz;}
+      if(ring){/* the wire must pass through the gap between the noses: pull the nearest segment onto the TCP (it can slide along the wire) */
+        let best=-1,bs=0,bd=1e9;const j0=ringCur<0?0:Math.max(0,ringCur-3),j1=ringCur<0?n-1:Math.min(n-1,ringCur+4);for(let j=j0;j<j1;j++){const a=3*j,b=a+3;pa.set(P[a],P[a+1],P[a+2]);pb.set(P[b],P[b+1],P[b+2]);_d1.subVectors(pb,pa);const L2=_d1.lengthSq();let s=L2>1e-12?clamp(_r.subVectors(ca,pa).dot(_d1)/L2,0,1):0;
+          const x=pa.x+_d1.x*s-ca.x,y=pa.y+_d1.y*s-ca.y,z=pa.z+_d1.z*s-ca.z,dd=x*x+y*y+z*z;if(dd<bd){bd=dd;best=j;bs=s;}}
+        if(best>=0&&(ringCur>=0||bd<0.04*0.04)){ringJ=Math.max(ringJ,best);if(it===19)ringCur=best;const j=best,a=3*j,b=a+3,s=bs,wa=inv[j],wb=inv[j+1];const ex=P[a]+(P[b]-P[a])*s-ca.x,ey=P[a+1]+(P[b+1]-P[a+1])*s-ca.y,ez=P[a+2]+(P[b+2]-P[a+2])*s-ca.z;
+          const el=Math.sqrt(bd),RR=0.6*MM;if(el>RR){const f=(el-RR)/el,cA=(1-s)*wa,cB=s*wb,nn=(1-s)*cA+s*cB;if(nn>1e-9){P[a]-=ex*f*cA/nn;P[a+1]-=ey*f*cA/nn;P[a+2]-=ez*f*cA/nn;P[b]-=ex*f*cB/nn;P[b+1]-=ey*f*cB/nn;P[b+2]-=ez*f*cB/nn;}}}}
+      if(ring){/* the two noses are 6 mm long: near the TCP the wire cannot move sideways out of the 4 mm slot */
+        const SL=0.010,HW=0.0012;for(let j=0;j<n;j++){if(!inv[j])continue;const i=3*j,dx=P[i]-ca.x,dy=P[i+1]-ca.y,dz=P[i+2]-ca.z,u=dx*cb.x+dy*cb.y+dz*cb.z;if(Math.abs(u)>SL)continue;const v=dx*cx.x+dy*cx.y+dz*cx.z;if(Math.abs(v)<=HW)continue;
+          const c=v-Math.sign(v)*HW;P[i]-=c*cx.x;P[i+1]-=c*cx.y;P[i+2]-=c*cx.z;}}
+      if(it%4===3){for(let j=0;j<n;j++){if(!inv[j])continue;const i=3*j;
+        if(P[i+2]<r){P[i+2]=r;Q[i]+=(P[i]-Q[i])*0.6;Q[i+1]+=(P[i+1]-Q[i+1])*0.6;}
+        if(!inRail&&Math.abs(P[i+1]-RAIL.y)<0.008&&P[i]>RAIL.front&&P[i]<RAIL.end&&P[i+2]<RAIL.z&&P[i+2]>RAIL.z-0.03)P[i+2]=RAIL.z;
+        const cell=BOXGRID.get(bkey(Math.floor(P[i]/BG),Math.floor(P[i+1]/BG),Math.floor(P[i+2]/BG)));
+        if(cell)for(const B of cell){const x=P[i],y=P[i+1],z=P[i+2];if(x>B.min.x-r&&x<B.max.x+r&&y>B.min.y-r&&y<B.max.y+r&&z>B.min.z-r&&z<B.max.z+r){
+          const pen=[x-(B.min.x-r),B.max.x+r-x,y-(B.min.y-r),B.max.y+r-y,z-(B.min.z-r),B.max.z+r-z];let m=0;for(let q=1;q<6;q++)if(pen[q]<pen[m])m=q;
+          if(m===0)P[i]=B.min.x-r;else if(m===1)P[i]=B.max.x+r;else if(m===2)P[i+1]=B.min.y-r;else if(m===3)P[i+1]=B.max.y+r;else if(m===4)P[i+2]=B.min.z-r;else P[i+2]=B.max.z+r;
+          Q[i]+=(P[i]-Q[i])*0.5;Q[i+1]+=(P[i+1]-Q[i+1])*0.5;Q[i+2]+=(P[i+2]-Q[i+2])*0.5;}}
+        {const x=P[i],y=P[i+1],z=P[i+2];let best=null,bd=1e9;
+          for(const C of DCH){const ins=x>C.x0+r&&x<C.x1-r&&y>C.y0+r&&y<C.y1-r;if(ins&&(lay||j<=ringJ+1)&&z<DZ1-0.002&&z>DZ0)cap[j]=1;
+            if(cap[j]){const cx=clamp(x,C.x0+r,C.x1-r),cy=clamp(y,C.y0+r,C.y1-r),cz=clamp(z,DZ0+r,DZ1-r-0.001),dd=(cx-x)**2+(cy-y)**2+(cz-z)**2;if(dd<bd){bd=dd;best=[cx,cy,cz];}}}
+          if(best&&bd>0){P[i]=best[0];P[i+1]=best[1];P[i+2]=best[2];Q[i]+=(P[i]-Q[i])*0.5;Q[i+1]+=(P[i+1]-Q[i+1])*0.5;Q[i+2]+=(P[i+2]-Q[i+2])*0.5;}}}
+        if(OS.length)for(let j=0;j<n-1;j++){const wa=inv[j],wb=inv[j+1];if(!wa&&!wb)continue;const a=3*j,b=a+3;pa.set(P[a],P[a+1],P[a+2]);pb.set(P[b],P[b+1],P[b+2]);
+          const lo=[0,1,2].map(c=>Math.floor((Math.min(pa.getComponent(c),pb.getComponent(c))-2*r)/GRID)),hi=[0,1,2].map(c=>Math.floor((Math.max(pa.getComponent(c),pb.getComponent(c))+2*r)/GRID));seen.clear();
+          for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){const c=OG.get(gkey(x,y,z));if(!c)continue;
+            for(const q of c){if(seen.has(q))continue;seen.add(q);const [s,,d2]=segSeg(pa,pb,OSV[q][0],OSV[q][1]);if(d2>=4*r*r)continue;
+              const d=Math.sqrt(d2);let nx,ny,nz;if(d>1e-7){nx=(_c1.x-_c2.x)/d;ny=(_c1.y-_c2.y)/d;nz=(_c1.z-_c2.z)/d;}else{nx=0;ny=0;nz=1;}
+              const cA=(1-s)*wa,cB=s*wb,nn=(1-s)*cA+s*cB;if(nn<1e-9)continue;const corr=(2*r-d)/nn;
+              P[a]+=nx*corr*cA;P[a+1]+=ny*corr*cA;P[a+2]+=nz*corr*cA;P[b]+=nx*corr*cB;P[b+1]+=ny*corr*cB;P[b+2]+=nz*corr*cB;pa.set(P[a],P[a+1],P[a+2]);pb.set(P[b],P[b+1],P[b+2]);}}}}}}
+    if(st%4===0&&fi<nf){F.set(P,fi*n*3);ellTrace.push(ell);fi++;}}
+  while(fi<nf){F.set(P,fi*n*3);ellTrace.push(ell);fi++;}
+  return {k,n,t0:tS,t1:tE,F,nf,ell:ellTrace,taut};}
+function simulateWires(){comp.taut=0;const done=[];WIRES.forEach(w=>{w.lastF=null;w.rec=simulateWire(w.k,done);if(w.rec){done.push(w.rec);comp.taut=Math.max(comp.taut,w.rec.taut);}});}
+function wireAt(k,t){const W=WIRES[k],R=W.rec;if(!R||t<R.t0)return null;const f=clamp((t-R.t0)*wireFPS,0,R.nf-1.001),i=Math.floor(f),a=f-i,n=W.n*3,o0=i*n,o1=o0+n,F=R.F,pts=W.pts;
+  for(let j=0;j<W.n;j++){const q=3*j;pts[j].set(F[o0+q]*(1-a)+F[o1+q]*a,F[o0+q+1]*(1-a)+F[o1+q+1]*a,F[o0+q+2]*(1-a)+F[o1+q+2]*a);}return pts;}
+const ellAt=(k,t)=>{const R=WIRES[k].rec;if(!R)return 0;return R.ell[clamp(Math.round((t-R.t0)*wireFPS),0,R.ell.length-1)];};
+const _crv=new THREE.CatmullRomCurve3([V(0,0,0),V(1,0,0)],false,'centripetal');
+const _T=V(0,0,0),_Nn=V(0,0,0),_B=V(0,0,0),_P=V(0,0,0),_P2=V(0,0,0);
+function drawWire(W,pts){const geo=W.geo,NR=W.NR;_crv.points=pts;const pa=geo.attributes.position.array,na=geo.attributes.normal.array,r=WIRE.d/2*MM;let prevN=null;
+  for(let i=0;i<NR;i++){const u=i/(NR-1);_crv.getPoint(u,_P);_crv.getPoint(Math.min(1,u+1e-3),_P2);if(u>=1){_crv.getPoint(u-1e-3,_P2);_T.copy(_P).sub(_P2);}else _T.copy(_P2).sub(_P);_T.normalize();
+    if(!prevN){_Nn.set(0,0,1);if(Math.abs(_T.z)>0.9)_Nn.set(1,0,0);}else _Nn.copy(prevN);_Nn.addScaledVector(_T,-_Nn.dot(_T)).normalize();prevN=_Nn.clone();_B.crossVectors(_T,_Nn);
+    for(let j=0;j<RAD;j++){const a=j/RAD*PI*2,c=Math.cos(a),s=Math.sin(a),k=(i*RAD+j)*3;const nx=_Nn.x*c+_B.x*s,ny=_Nn.y*c+_B.y*s,nz=_Nn.z*c+_B.z*s;pa[k]=_P.x+nx*r;pa[k+1]=_P.y+ny*r;pa[k+2]=_P.z+nz*r;na[k]=nx;na[k+1]=ny;na[k+2]=nz;}}
+  geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();}
+const _m4=new THREE.Matrix4();
+function placeFerrule(g,rear,next){const x=next.clone().sub(rear).normalize();let z=V(0,0,1).addScaledVector(x,-x.z);if(z.lengthSq()<1e-6)z=V(1,0,0);z.normalize();const y=z.clone().cross(x);
+  _m4.makeBasis(x,y,z);g.quaternion.setFromRotationMatrix(_m4);g.position.copy(rear).addScaledVector(x,-FER.L*MM);}
+
+/* ================= ROBOTS: original UR5e and Robotiq 2F-85 meshes ================= */
+window.__stage='building the robots';
+const EZ=(r,p,y)=>new THREE.Euler(r,p,y,'ZYX');
+function urdfJ(parent,xyz,rpy,axis){const o=new THREE.Object3D();o.position.set(...xyz);o.rotation.copy(EZ(...rpy));parent.add(o);const m=new THREE.Object3D();m.userData.axis=V(...(axis||[0,0,1]));o.add(m);return m;}
+const CPL=0.0139;
+const PADB={x:0.022,y:0.00635,z:0.0375};
+const NOSE={len:6, tip:1.0, tipH:4.1, below:16.6, wireUp:2.0};   // nose: along the wire, slim tip thickness and height, reach below the plate, wire centre above the nose bottom
+const PLATE_Z=6;
+const ROB={};
+function makeRobot(R){
+  const b=BASES[R];const rig=new THREE.Group();rig.position.set(b.x,b.y,b.z);rig.rotation.z=b.yaw;scene.add(rig);
+  const L=[...Array(7)].map(()=>{const g=new THREE.Group();g.matrixAutoUpdate=false;rig.add(g);return g;});
+  const URA=new THREE.Object3D();rig.add(URA);const URJ=[];{let p=URA;[[0,0,0.1625,0,0,0],[0,0,0,PI/2,0,0],[-0.425,0,0,0,0,0],[-0.3922,0,0.1333,0,0,0],[0,-0.0997,0,PI/2,0,0],[0,0.0996,0,PI/2,PI,PI]].forEach(j=>{p=urdfJ(p,j.slice(0,3),j.slice(3));URJ.push(p);});}
+  const G=L[6];const GR=new THREE.Group();GR.rotation.z=PI/2;G.add(GR);
+  const rqBase=new THREE.Object3D();rqBase.position.z=CPL;GR.add(rqBase);
+  const FG={};['L','R'].forEach(sd=>{const l=sd==='L',rf=l?1:-1;
+    const ok=urdfJ(rqBase,[0,l?-0.0306011:0.0306011,0.054904],[0,0,l?PI:0],[1,0,0]);ok.userData.mult=1;
+    const of=urdfJ(ok,[0,0.0315,-0.0041],[0,0,0]);of.userData.mult=0;
+    const inf=urdfJ(of,[0,0.0061,0.0471],[0,0,0],[1,0,0]);inf.userData.mult=-1;
+    const pad=urdfJ(inf,[0,-0.0220203446692936,0.03242],[0,0,0]);pad.userData.mult=0;
+    const ik=urdfJ(rqBase,[0,rf*-0.0127,0.06142],[0,0,(1+rf)*PI/2],[1,0,0]);ik.userData.mult=1;
+    FG[sd]={ok,of,inf,pad,ik};});
+  const GJ=[];Object.values(FG).forEach(f=>Object.values(f).forEach(j=>GJ.push(j)));
+  const parts=[];const rp=o=>{parts.push(o);return o;};
+  const Rb={R,rig,L,URA,URJ,G,GR,rqBase,FG,GJ,parts,rp,lastQ:null};ROB[R]=Rb;return Rb;}
+function setTheta(Rb,th){Rb.th=th;Rb.GJ.forEach(j=>j.quaternion.setFromAxisAngle(j.userData.axis,th*j.userData.mult));}
+makeRobot('A');makeRobot('B');
+const _inv=new THREE.Matrix4(),_v=new THREE.Vector3();
+function padPose(th){const Rb=ROB.A,keep=Rb.th;setTheta(Rb,th);Rb.rqBase.updateMatrixWorld(true);_inv.copy(Rb.rqBase.matrixWorld).invert();const m=Rb.FG.L.pad.matrixWorld.clone().premultiply(_inv);_v.setFromMatrixPosition(m);if(keep!=null)setTheta(Rb,keep);return {y:Math.abs(_v.y),z:_v.z};}
+const thCache={};
+const TH_WIRE=0.74;
+const NOSE_IN=(2*(padPose(TH_WIRE).y-PADB.y/2)-W_WIRE*MM)/2;
+function thetaFor(wmm){const k=Math.round(wmm*20);if(k in thCache)return thCache[k];let lo=0,hi=0.8;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(2*(padPose(m).y-PADB.y/2-NOSE_IN)>wmm*MM)lo=m;else hi=m;}return thCache[k]=(lo+hi)/2;}
+const W_OPEN=Math.round(2*(padPose(0).y-PADB.y/2-NOSE_IN)/MM);
+const WIRE_Z_PAD=(PLATE_Z+NOSE.below-NOSE.wireUp)*MM;
+TCPLEN=CPL+padPose(thetaFor(W_WIRE)).z+WIRE_Z_PAD;
+const tipMat=mat.tip;
+function buildTips(Rb){setTheta(Rb,0);Rb.rqBase.updateMatrixWorld(true);
+  Object.entries(Rb.FG).forEach(([sd,f])=>{const g=new THREE.Group();f.pad.add(g);
+    const qp=new THREE.Quaternion();f.pad.getWorldQuaternion(qp);const qb=new THREE.Quaternion();Rb.rqBase.getWorldQuaternion(qb);g.quaternion.copy(qp.invert().multiply(qb));
+    const pp=V(0,0,0).applyMatrix4(f.pad.matrixWorld).applyMatrix4(_inv.copy(Rb.rqBase.matrixWorld).invert());const inward=pp.y>0?-1:1;
+    const add=(sx,sy,sz,x,y,z,nm)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(sx*MM,sy*MM,sz*MM),tipMat);me.position.set(x*MM,y*MM,z*MM);me.visible=false;me.name=nm||'fingertip';g.add(me);Rb.rp(me);return me;};
+    const T=PADB.y/MM,top=-PADB.z/MM/2;
+    add(22,T,PADB.z/MM/2+PLATE_Z,0,0,(top+PLATE_Z)/2,'fingertip plate');
+    const ni=T/2+NOSE_IN/MM,web=NOSE_IN/MM+1.0,wh=NOSE.below-NOSE.tipH,bot=PLATE_Z+NOSE.below;
+    add(NOSE.len,web,wh,0,inward*(ni-web/2),PLATE_Z+wh/2,'fingertip web');
+    add(NOSE.len,NOSE.tip,NOSE.tipH,0,inward*(ni-NOSE.tip/2),PLATE_Z+wh+NOSE.tipH/2,'fingertip nose');
+    const fp=new THREE.Shape(),Y=y=>y*MM,Z=z=>z*MM;
+    fp.moveTo(Y(-T/2),Z(top));fp.lineTo(Y(T/2),Z(top));fp.lineTo(Y(T/2),Z(PLATE_Z-7));
+    fp.quadraticCurveTo(Y(ni),Z(PLATE_Z-4),Y(ni),Z(PLATE_Z+1));fp.lineTo(Y(ni),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(PLATE_Z+wh));
+    fp.quadraticCurveTo(Y(ni-web),Z(PLATE_Z+wh-0.6),Y(ni-web),Z(PLATE_Z+wh-2.2));fp.lineTo(Y(ni-web),Z(PLATE_Z+2));
+    fp.quadraticCurveTo(Y(ni-web),Z(PLATE_Z-2),Y(-T/2),Z(PLATE_Z-4));fp.lineTo(Y(-T/2),Z(top));
+    const ex=sh=>new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:10});
+    const remap=(G,fn)=>{const P=G.attributes.position;for(let j=0;j<P.count;j++){const r=fn(P.getX(j),P.getY(j),P.getZ(j));P.setXYZ(j,r[0],r[1],r[2]);}G.computeVertexNormals();return G;};
+    const fG=remap(ex(fp),(a,b,c)=>[(c-0.5)*NOSE.len*MM,inward*a,b]);
+    const sp=new THREE.Shape(),hx=11,hn=NOSE.len/2;
+    sp.moveTo(Y(-hx),Z(top));sp.lineTo(Y(hx),Z(top));sp.lineTo(Y(hx),Z(PLATE_Z-6));sp.quadraticCurveTo(Y(hx),Z(PLATE_Z-1),Y(hn),Z(PLATE_Z+1.5));
+    sp.lineTo(Y(-hn),Z(PLATE_Z+1.5));sp.quadraticCurveTo(Y(-hx),Z(PLATE_Z-1),Y(-hx),Z(PLATE_Z-6));sp.lineTo(Y(-hx),Z(top));
+    const sG=remap(ex(sp),(a,b,c)=>[a,inward*(c-0.5)*T*MM,b]);
+    const tipG=new THREE.Group();tipG.name='fingertip';g.add(tipG);
+    const tm=tipMat.clone();tm.side=THREE.DoubleSide;
+    [fG,sG].forEach(G=>{const m=new THREE.Mesh(G,tm);m.castShadow=true;tipG.add(m);});
+    const tg=new THREE.Mesh(new THREE.BoxGeometry(12*MM,1.5*MM,24*MM),tipMat);tg.position.set(0,-inward*(T/2+0.75)*MM,(top+12+2)*MM);tipG.add(tg);
+    [-12.5,-2.5].forEach(zz=>{const sc=new THREE.Mesh(new THREE.CylinderGeometry(2.6*MM,2.6*MM,0.4*MM,20),mat.anod);sc.position.set(0,inward*(T/2+0.05)*MM,zz*MM);tipG.add(sc);
+      const hx2=new THREE.Mesh(new THREE.CylinderGeometry(1.25*MM,1.25*MM,0.5*MM,6),M(0x050505));hx2.position.set(0,inward*(T/2+0.1)*MM,zz*MM);tipG.add(hx2);
+      const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5*MM,1.5*MM,(T+5)*MM,12),mat.anod);sh.position.set(0,-inward*2*MM,zz*MM);tipG.add(sh);});
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(NOSE.len*MM+0.0006,0.3*MM,1.4*MM),M(0x0d1a26));gl.position.set(0,(inward*ni+inward*0.1)*MM,(PLATE_Z+NOSE.below-NOSE.wireUp)*MM);g.add(gl);});}
+buildTips(ROB.A);buildTips(ROB.B);
+const D405={w:0.042,h:0.042,t:0.023,y:0.08,z:0.095,FOVY:2*Math.atan(Math.tan(29*DEG)/2),ASP:Math.tan(43.5*DEG)/Math.tan(29*DEG)};
+function buildCam(Rb){const G=Rb.G;const grp=new THREE.Group();grp.name='wrist camera';G.add(grp);Rb.cam=grp;
+  const tgt=V(0,0.026,TCPLEN),o=V(0,D405.y,D405.z),f=tgt.clone().sub(o).normalize();
+  const x=V(1,0,0),y=f.clone().cross(x).normalize();grp.position.copy(o);grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,f));Rb.camF=f;Rb.camO=o;
+  const add=(geo,m,px,py,pz,nm)=>{const me=new THREE.Mesh(geo,m);me.position.set(px,py,pz);me.castShadow=true;me.name=nm||'wrist camera';grp.add(me);Rb.rp(me);return me;};
+  add(new THREE.BoxGeometry(D405.w,D405.h,D405.t),mat.d405,0,0,-D405.t/2);
+  add(new THREE.BoxGeometry(D405.w-0.004,D405.h-0.004,0.0012),mat.d405Face,0,0,0.0004);
+  [-0.009,0.009].forEach(xx=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(0.0042,0.0042,0.0015,24),mat.lens);c.rotation.x=PI/2;c.position.set(xx,0.004,0.001);grp.add(c);});
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(0.0395,0.0395,0.01,40),mat.anod);ring.rotation.x=PI/2;ring.position.set(0,0,0.006);ring.castShadow=true;ring.name='camera bracket';G.add(ring);Rb.rp(ring);
+  const end=o.clone().addScaledVector(f,-D405.t+0.002),P=[V(0,Math.sign(D405.y)*0.036,0.008),V(0,Math.sign(D405.y)*0.085,0.008),end.clone().addScaledVector(f,-0.032),end];
+  const crv=new THREE.CubicBezierCurve3(...P),NS=40,sec=[];for(let j=0;j<16;j++){const a=j/16*2*PI,c=Math.cos(a),s=Math.sin(a),pw=0.011-0.002,pt=0.003-0.002;sec.push([Math.sign(c)*pw+0.002*c,Math.sign(s)*pt+0.002*s]);}
+  const pos=[],idx=[];for(let i=0;i<=NS;i++){const u=i/NS,p=crv.getPoint(u),T=crv.getTangent(u).normalize(),X=V(1,0,0),N=X.clone().cross(T).normalize();
+    sec.forEach(([a,b])=>{const q=p.clone().addScaledVector(X,a).addScaledVector(N,b);pos.push(q.x,q.y,q.z);});}
+  for(let i=0;i<NS;i++)for(let j=0;j<16;j++){const a=i*16+j,b=i*16+(j+1)%16,c=a+16,d=b+16;idx.push(a,b,c,b,d,c);}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setIndex(idx);sg.computeVertexNormals();
+  const strap=new THREE.Mesh(sg,mat.anod);strap.castShadow=true;strap.name='camera bracket';G.add(strap);Rb.rp(strap);
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,0.003),mat.anod);pl.position.copy(o).addScaledVector(f,-D405.t-0.0012);pl.quaternion.copy(grp.quaternion);pl.castShadow=true;pl.name='camera bracket';G.add(pl);Rb.rp(pl);}
+buildCam(ROB.A);buildCam(ROB.B);
+
+const loadMsg=document.getElementById('ldMsg');let pending=0,failedM=[];
+function done(){if(--pending===0){loadMsg.textContent=failedM.length?`Some models did not load (${failedM.join(', ')}).`:'';window.__modelsReady=true;}}
+function prep(root,matFor,link,Rb){root.userData.link=link;root.traverse(c=>{if(c.isMesh){c.material=Array.isArray(c.material)?c.material.map(matFor):matFor(c.material);c.castShadow=true;c.receiveShadow=true;}});Rb.parts.push(root);}
+const UR_VIS=[["base",-1,[0,0,0],[0,0,PI]],["shoulder",0,[0,0,0],[0,0,PI]],["upperarm",1,[0,0,0.138],[PI/2,0,-PI/2]],["forearm",2,[0,0,0.007],[PI/2,0,-PI/2]],["wrist1",3,[0,0,-0.127],[PI/2,0,0]],["wrist2",4,[0,0,-0.0997],[0,0,0]],["wrist3",5,[0,0,-0.0989],[PI/2,0,0]]];
+const b64f=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
+const matCache={};
+function meshJSON(name,ok,fail){fetch('mesh/'+name+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(J=>{const g=new THREE.Group();
+  J.parts.forEach(P=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(b64f(P.p,Float32Array),3));const n=b64f(P.n,Int8Array);if(n.length)geo.setAttribute('normal',new THREE.BufferAttribute(n,3,true));else geo.computeVertexNormals();
+    const k=P.col+P.me+P.ro;const m=matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(P.col),metalness:P.me,roughness:P.ro}));const me=new THREE.Mesh(geo,m);me.castShadow=me.receiveShadow=true;g.add(me);});ok(g);}).catch(e=>fail(e));}
+UR_VIS.forEach(([f,par,xyz,rpy])=>{pending++;meshJSON(f,sc=>{['A','B'].forEach((R,k)=>{const Rb=ROB[R];const s2=k?sc.clone(true):sc;const h=new THREE.Object3D();h.position.set(...xyz);h.rotation.copy(EZ(...rpy));h.add(s2);(par<0?Rb.URA:Rb.URJ[par]).add(h);prep(s2,x=>x,f,Rb);});done();},()=>{failedM.push(f);done();});});
+const RQ=[['base_link',r=>[r.rqBase]],['outer_knuckle',r=>[r.FG.L.ok,r.FG.R.ok]],['outer_finger',r=>[r.FG.L.of,r.FG.R.of]],['inner_knuckle',r=>[r.FG.L.ik,r.FG.R.ik]],['inner_finger',r=>[r.FG.L.inf,r.FG.R.inf]]];
+RQ.forEach(([f,pars])=>{pending++;meshJSON(f,sc=>{sc.scale.setScalar(0.001);['A','B'].forEach(R=>{const Rb=ROB[R];pars(Rb).forEach(p=>{const s2=sc.clone(true);s2.name=f;p.add(s2);prep(s2,x=>x,'gripper',Rb);});});done();},()=>{failedM.push(f);done();});});
+pending++;meshJSON('coupling',sc=>{['A','B'].forEach((R,k)=>{const m=k?sc.clone(true):sc;m.scale.setScalar(0.001);m.position.z=CPL/2;m.name='coupling';ROB[R].GR.add(m);prep(m,x=>x,'gripper',ROB[R]);});done();},()=>{failedM.push('coupling');done();});
+
+/* D405 view cones while detecting */
+['A','B'].forEach(R=>{const Rb=ROB[R],grp=new THREE.Group();Rb.cam.add(grp);Rb.cone=grp;grp.visible=false;
+  const d=0.2,tx=Math.tan(43.5*DEG),ty=Math.tan(29*DEG),o=V(0,0,0.001),C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>V(a*tx*d,b*ty*d,d));
+  const lp=[];C.forEach((c,i)=>{lp.push(o,c,c,C[(i+1)%4]);});grp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp),new THREE.LineBasicMaterial({color:0x1f5fd6,transparent:true,opacity:.7})));
+  const pos=[];C.forEach((c,i)=>{const n=C[(i+1)%4];pos.push(o.x,o.y,o.z,c.x,c.y,c.z,n.x,n.y,n.z);});const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  grp.add(new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0xd8e6ff,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false})));});
+const flash=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.6,1,40),new THREE.MeshBasicMaterial({color:0x0b8a46,transparent:true,side:THREE.DoubleSide,depthTest:false}));m.renderOrder=8;m.visible=false;scene.add(m);return m;});
+
+const tagEl=document.getElementById('tags');
+function mkTag(t,cls){const d=document.createElement('div');d.className='tag'+(cls?' '+cls:'');d.textContent=t;tagEl.appendChild(d);return d;}
+const TAGS=[{t:'Robot A',cls:'a',p:()=>V(BASES.A.x,BASES.A.y-0.12,0.12)},{t:'Robot B',cls:'b',p:()=>V(BASES.B.x,BASES.B.y-0.12,0.12)},
+  {t:'Wire feeder',p:()=>V(RAIL.end-0.05,RAIL.y+0.03,RAIL.z+0.01)},{t:'Cabinet, on its back',p:()=>V(-0.12,-CAB.H/2,CAB.foot+CAB.D)},
+  {t:'DIN rail nest',cls:'a',p:()=>V(NEST.rail.x-0.12,NEST.rail.y-0.03,NEST.rail.z)},{t:'Breaker',cls:'a',p:()=>V(NEST.mcb.x-0.05,NEST.mcb.y-0.06,0.05),hide:()=>comp.OS.mcb.placed&&t>comp.ev.obj.mcb[0].ta},
+  {t:'Contactor',cls:'b',p:()=>V(NEST.con.x+0.05,NEST.con.y-0.06,0.05),hide:()=>t>comp.ev.obj.con[0].ta},{t:'Screwdriver',cls:'b',p:()=>V(NEST.driver.x+0.03,NEST.driver.y+0.03,0.2),hide:()=>{const L=comp.ev.obj.driver;return L.length&&t>L[0].ta&&(L[0].tr==null||t<L[0].tr+1);}},
+  {t:'Screw presenter',cls:'b',p:()=>V(NEST.screw.x+0.03,NEST.screw.y-0.03,0.06)}].map(o=>{o.el=mkTag(o.t,o.cls);return o;});
+
+window.__stage='starting the wrist camera views';
+const wcEl={A:document.getElementById('wcA'),B:document.getElementById('wcB')};
+const offC=document.createElement('canvas');offC.width=560;offC.height=327;
+const wcR=renderer.stub?renderer:makeR({canvas:offC,antialias:!LOW,preserveDrawingBuffer:true});let wcOK=!wcR.stub;wcR.outputEncoding=THREE.sRGBEncoding;wcR.toneMapping=THREE.ACESFilmicToneMapping;if(!wcR.stub)wcR.setSize(560,327,false);
+const wcam=new THREE.PerspectiveCamera(D405.FOVY/DEG,D405.ASP,0.02,3);
+
+/* ================= UI ================= */
+window.__stage='building the controls';
+const $=id=>document.getElementById(id);
+let t=0,playing=true,speed=1,autoCam=true,shown={},comp=null;
+let secR='A';['A','B'].forEach(R=>{$('sec'+R).onclick=()=>{secR=R;['A','B'].forEach(X=>$('sec'+X).classList.toggle('on',X===R));};});
+let prog=JSON.parse(JSON.stringify(DEFAULT));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function buildUI(){
+  const bar=$('bar');bar.querySelectorAll('div').forEach(d=>d.remove());
+  comp.phases.forEach(p=>{const d=document.createElement('div');d.style.flex=(p.t1-p.t0);d.innerHTML=`${esc(p.name)}<small>${(p.t1-p.t0).toFixed(1)} s</small>`;d.title=p.name;bar.insertBefore(d,$('head'));p.el=d;});
+  const rows=[];let ph='';const order=comp.all.slice().filter((g,j,a)=>a.findIndex(x=>x.i===g.i)===j).sort((a,b)=>a.i-b.i);
+  order.forEach(g=>{const s=g.s;const hd=(s.group||'');if(hd!==ph){ph=hd;rows.push(`<tr class="ph"><td colspan="6">${esc(ph)}</td></tr>`);}
+    let tg='';const what=s.what==='tip'?'ferrule tip at ':s.what==='bit'?'bit at ':s.what?`${s.what} at `:'';
+    if(s.act==='move'||s.act==='place'||s.act==='snap')tg=`${what}${esc(s.ref)} + [${(s.p||[]).join(', ')}]${s.rot?`, turn ${s.rot}°`:''}${s.pitch?`, tip ${s.pitch}°`:''}${s.act==='place'?`, ${s.N} N`:''}${s.act==='snap'?`, up to ${s.N} N`:''}`;
+    else if(s.act==='rel')tg=`Δ [${(s.p||[]).join(', ')}]`;else if(s.act==='home')tg='home pose';else if(s.act==='insert')tg=`${s.search==='spiral'?'spiral search, then ':''}until seated, stop at ${s.maxN} N`;else if(s.act==='pulltest')tg=`${s.N} N back`;
+    else if(s.act==='grip')tg=(s.width==='wire'?`close on the wire (${W_WIRE} mm gap)`:`width ${s.width} mm`)+(s.obj?`, ${s.obj}`:'');else if(s.act==='detect')tg=esc(s.target);else if(s.act==='feed')tg='next wire';
+    else if(s.act==='drive')tg=`${esc(s.ref)}, ${s.turns} turns, stop at ${s.Nm} Nm`;else if(s.act==='pickscrew')tg=esc(s.obj);else if(s.act==='press')tg=`${esc(s.ref)}, ${s.depth} mm into the duct`;else if(s.act==='lead')tg=`above ${esc(s.ref)}, ${s.slack} mm slack`;
+    const wt=s.wait?` <span class="note">after ${esc([].concat(s.wait).join(', '))}</span>`:'';
+    rows.push(`<tr data-i="${g.i}"><td class="n">${g.i+1}</td><td class="rob ${g.R}">${g.R}</td><td>${esc(s.name)}${wt}</td><td class="hide-s">${esc(s.act)}</td><td class="n">${tg}</td><td class="n">${(+s.dur).toFixed(1)}</td></tr>`);});
+  $('stepRows').innerHTML=rows.join('');
+  $('stepRows').querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{const g=comp.all.find(x=>x.i===+r.dataset.i);seek(g.t0+0.001);view.scrollIntoView({behavior:'smooth',block:'nearest'});});
+  const f=(v,u)=>`${v>=0?'+':''}${v.toFixed(1)}${u}`,o=EP.obj;
+  const I=[...comp.ev.ins.A,...comp.ev.ins.B].filter(Boolean),srch=I.filter(x=>x.turns>0);
+  const st=EP.w.map(w=>w.stiff);
+  const devErr=D=>{const M=comp.OS[D].M,p=V(0,0,0).setFromMatrixPosition(M),R0=comp.OS.rail.M,q=V(DEV[D].x,0,0.0075).applyMatrix4(R0);return `${f((p.x-q.x)/MM,'')}, ${f((p.y-q.y)/MM,'')} mm`;};
+  $('rnd').innerHTML=[['Seed',EP.seed],['Rail in its nest',`${f(o.rail.dx,'')}, ${f(o.rail.dy,'')} mm, ${f(o.rail.yaw,'°')}`],['Breaker in its nest',`${f(o.mcb.dx,'')}, ${f(o.mcb.dy,'')} mm, ${f(o.mcb.yaw,'°')}`],['Contactor in its nest',`${f(o.con.dx,'')}, ${f(o.con.dy,'')} mm, ${f(o.con.yaw,'°')}`],
+    ['Breaker on the rail, off plan',devErr('mcb')],['Contactor on the rail, off plan',devErr('con')],
+    ['Wire bending stiffness',`${Math.min(...st).toFixed(2)} to ${Math.max(...st).toFixed(2)}`],['Wire lengths',WL.map(x=>x+' mm').join(', ')],
+    ['Tip off the funnel axis at touch',`${I.length?Math.min(...I.map(x=>x.lat)).toFixed(2):'–'} to ${I.length?Math.max(...I.map(x=>x.lat)).toFixed(2):'–'} mm`],
+    ['Inserts that needed a spiral',`${srch.filter(x=>x.lat>=SEARCH.capture).length} of ${I.length}`],
+    ['Ferrules seated',`${I.filter(x=>x.clickT!=null).length} of ${2*NWIRE}`]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+}
+function srcText(P){return `{\n "seed": ${P.seed},\n "steps": [\n  ${P.steps.map(s=>JSON.stringify(s)).join(',\n  ')}\n ]\n}`;}
+function load(P){EP=episode(P.seed);
+  comp=compile(P);if(comp.errs.length)throw Error(comp.errs[0]);
+  /* place the parts where they end up, so the wire meets them */
+  ONAMES.forEach(n=>{const g=OBJG[n];g.matrix.copy(comp.OS[n].M);g.matrixWorldNeedsUpdate=true;});
+  [0,1].forEach(j=>holeMk[j].position.set(holePos(j,false).x,holePos(j,false).y,ZPL+0.00005));
+  scene.updateMatrixWorld(true);
+  OBST_AABB=[];scene.traverse(o=>{if(!o.isMesh||!o.userData.obst)return;const n=o.userData.obst;if(n==='table'||/^base plate/.test(n)||/presenter/.test(n))return;
+    if(n==='feeder'&&!(o.geometry.parameters&&o.geometry.parameters.depth>0.1))return;const B=new THREE.Box3().setFromObject(o);
+    if(n==='cabinet wall'){/* thin sheet: the wire's proxy is 25 mm thick, outward, so it cannot slip through */const c=B.getCenter(V(0,0,0));if(B.max.x-B.min.x<0.003){if(c.x<0)B.min.x-=0.025;else B.max.x+=0.025;}else{if(c.y<0)B.min.y-=0.025;else B.max.y+=0.025;}}
+    OBST_AABB.push(B);});
+  /* the inner corners where two ducts meet: the wall ends form a post the wire wraps around (wire simulation only) */
+  [-1,1].forEach(sx=>[-1,1].forEach(sy=>{const x=sx*0.1625,y=sy*(0.10-DUCT.w/2),F=0.012;OBST_AABB.push(new THREE.Box3(V(sx>0?x-F:x,sy>0?y-F:y,ZPL),V(sx>0?x:x+F,sy>0?y:y+F,ZPL+DUCT.h)));}));
+  buildBoxGrid(WIRE.d/2*MM);
+  simulateWires();buildSeeds();ROB.A.lastQ=ROB.B.lastQ=null;buildUI();t=Math.min(t,comp.T-0.01);}
+function msg(s,err){$('msg').className=err?'err':'';$('msg').textContent=s;}
+function report(){const w=comp.warn.slice();if(comp.taut>1)w.push(`a wire is pulled taut by ${comp.taut.toFixed(0)} mm`);if(ikMax>0.0005)w.push(`a waypoint is out of reach (${(ikMax*1000).toFixed(1)} mm at ${ikMaxAt.toFixed(1)} s)`);return w;}
+$('apply').onclick=()=>{try{const P=JSON.parse($('src').value);if(!Array.isArray(P.steps)||!P.steps.length)throw Error('steps must be a non-empty list');P.seed=Math.round(+P.seed||1);const keep=prog;prog=P;try{load(prog);}catch(e){prog=keep;load(prog);throw e;}t=0;const w=report();msg(`Compiled ${P.steps.length} steps, ${comp.T.toFixed(1)} s.`+(w.length?' Warning: '+w.join('; ')+'.':''),w.length>0);}catch(err){msg('Not applied: '+err.message,true);}};
+$('reroll').onclick=()=>{msg('Simulating a new episode…');setTimeout(()=>{const keep=prog.seed;let ok=false;for(let k=0;k<10&&!ok;k++){prog.seed=1+Math.floor(Math.random()*9999);try{load(prog);ok=true;}catch(e){}}if(!ok){prog.seed=keep;load(prog);msg('Could not find a seed that compiles with this program.',true);return;}$('src').value=srcText(prog);t=0;const w=report();msg(`Seed ${prog.seed}.`+(w.length?' Warning: '+w.join('; ')+'.':''),w.length>0);},20);};
+$('reset').onclick=()=>{prog=JSON.parse(JSON.stringify(DEFAULT));$('src').value=srcText(prog);load(prog);t=0;msg('Default program restored.');};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+$('speed').onchange=e=>speed=+e.target.value;
+$('autoCam').onclick=()=>{autoCam=!autoCam;$('autoCam').classList.toggle('on',autoCam);};
+controls.addEventListener('start',()=>{if(autoCam){autoCam=false;$('autoCam').classList.remove('on');}});
+function seek(x){t=Math.max(0,Math.min(comp.T-0.001,x));ROB.A.lastQ=ROB.B.lastQ=null;}
+const barEl=$('bar');barEl.onpointerdown=e=>{const r=barEl.getBoundingClientRect();seek((e.clientX-r.left)/r.width*comp.T);};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();$('play').click();}});
+
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const cssCol=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+/* force plot: forces on the left axis, screw torque on the right */
+const fc=$('force');let fCache=null;
+function drawForce(){const W=fc.clientWidth,H=fc.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(!W)return;if(fc.width!==Math.round(W*dpr)){fc.width=Math.round(W*dpr);fc.height=Math.round(H*dpr);fCache=null;}const g=fc.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green'),amber=cssCol('--amber'),blue=cssCol('--blue');
+  if(!fCache||fCache.comp!==comp||fCache.W!==W){const N=Math.ceil(W*2)+1;const ts=[...Array(N)].map((_,i)=>i/(N-1)*comp.T);fCache={comp,W,N,A:ts.map(x=>forceAt('A',x)),B:ts.map(x=>forceAt('B',x)),M:ts.map(torqueAt)};}
+  const top=10,bot=H-16,lo=-12,hi=34,k=(bot-top)/(hi-lo),y0=top+hi*k,X=s=>s/comp.T*W,yM=m=>y0-m/2.5*30*k;
+  g.strokeStyle=mute;g.globalAlpha=.4;g.lineWidth=1;[-10,0,10,20,30].forEach(f=>{g.beginPath();g.moveTo(0,y0-f*k);g.lineTo(W,y0-f*k);g.stroke();});g.globalAlpha=1;
+  comp.phases.forEach(p=>{g.fillStyle=mute;g.globalAlpha=.25;g.fillRect(X(p.t0),0,1,H);g.globalAlpha=1;});
+  g.lineWidth=1.5;g.font='700 10px Archivo,sans-serif';
+  const mark=(x,R,j)=>{g.strokeStyle=green;g.beginPath();g.moveTo(x,y0+4);g.lineTo(x,top+12);g.stroke();g.fillStyle=green;g.fillText(R,x+(j?2:-8),top+10);};
+  ['A','B'].forEach((R,j)=>{comp.ev.ins[R].forEach(I=>{if(I&&I.clickT!=null)mark(X(I.clickT),R,j);});comp.ev.click.filter(c=>c.R===R).forEach(c=>mark(X(c.t),R,j));});
+  g.strokeStyle=blue;g.setLineDash([4,3]);g.beginPath();fCache.M.forEach((m,i)=>{const x=i/(fCache.N-1)*W,y=yM(m);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.setLineDash([]);
+  [['A','#e4002b'],['B',amber]].forEach(([R,c])=>{g.strokeStyle=c;g.lineWidth=1.5;g.beginPath();fCache[R].forEach((f,i)=>{const x=i/(fCache.N-1)*W,y=y0-clamp(f,lo,hi)*k;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();});
+  g.fillStyle=ink;g.fillRect(X(t)-1,0,2,H);g.font='12px Archivo,sans-serif';g.fillStyle=mute;[30,20,10,0,-10].forEach(f=>g.fillText(`${f} N`,4,y0-f*k-2));
+  g.fillStyle=blue;g.textAlign='right';g.fillText('2.5 Nm',W-4,yM(2.5)-2);g.fillText('0',W-4,y0-2);g.textAlign='left';
+  g.font='600 12px Archivo,sans-serif';g.fillStyle='#e4002b';g.fillText('A '+forceAt('A',t).toFixed(1)+' N',W-200,H-3);g.fillStyle=amber;g.fillText('B '+forceAt('B',t).toFixed(1)+' N',W-136,H-3);g.fillStyle=blue;g.fillText(torqueAt(t).toFixed(2)+' Nm',W-70,H-3);}
+
+/* section through the target push-in terminal */
+const sc=$('sect');
+function drawSection(R){const g=sc.getContext('2d'),W=sc.width,H=sc.height;g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green'),amber=cssCol('--amber');const k=W/44,ox=W*0.5,oy=H*0.42;
+  const X=x=>ox+x*k,Y=z=>oy-z*k;   // x: insertion direction from the device end face, z across the opening
+  const kw=wireOf(R,t),ds=depthAt(R,t,kw),d=ds?ds.d:-30,lat=ds?ds.lat:0,ez=ds&&ds.d>-6?ds.ez*clamp(1-ds.d/0.3,0,1):0;
+  const I=comp.ev.ins[R][kw];const D=R==='A'?'mcb':'con';
+  /* housing: funnel 3.6 mm narrowing to 2.0 mm over 2 mm, conductor channel, clamp spring, busbar */
+  g.fillStyle=D==='mcb'?'#eceee9':'#5a5e64';g.strokeStyle=ink;g.lineWidth=1.5;
+  g.beginPath();g.moveTo(X(0),Y(1.8));g.lineTo(X(2),Y(1.0));g.lineTo(X(14),Y(1.0));g.lineTo(X(14),Y(6));g.lineTo(X(0),Y(6));g.closePath();g.fill();g.stroke();
+  g.beginPath();g.moveTo(X(0),Y(-1.8));g.lineTo(X(2),Y(-1.0));g.lineTo(X(3.2),Y(-1.0));g.lineTo(X(3.2),Y(-2.4));g.lineTo(X(9.5),Y(-2.4));g.lineTo(X(9.5),Y(-1.0));g.lineTo(X(14),Y(-1.0));g.lineTo(X(14),Y(-6));g.lineTo(X(0),Y(-6));g.closePath();g.fill();g.stroke();
+  /* busbar (copper) along the upper wall, clamp spring from the lower pocket */
+  g.fillStyle='#c8803e';g.fillRect(X(3),Y(1.0),9*k,-0.6*k*-1);g.strokeRect(X(3),Y(1.6),9*k,0.6*k);
+  const pinD=FER.pinD,open=clamp((d-DEPTH.spring+0.6)/1.2,0,1),springTip=-1.0+open*0.0+(-0.9+open*(-(pinD/2)+0.9))*0+0;   // tip height
+  const tipZ=d>DEPTH.spring-0.6?-(pinD/2)-0.05:0.5;   // spring free end rests against the busbar until the pin pushes it down
+  const zz=d>DEPTH.spring-0.6?-(pinD/2)+ez*0:0.95;
+  g.strokeStyle=d>=DEPTH.seat-0.05?green:d>DEPTH.spring-0.6?amber:ink;g.lineWidth=3;g.beginPath();g.moveTo(X(4.0),Y(-2.2));g.lineTo(X(5.2),Y(-1.0));g.lineTo(X(7.6),Y(Math.min(zz,0.95)));g.stroke();
+  g.fillStyle=mute;g.font='600 20px Archivo,sans-serif';g.fillText(`${D==='mcb'?'breaker':'contactor'} terminal ${D==='mcb'?2*kw+2:2*kw+1}, wire ${kw+1} (${WIRE_NAME[kw]})`,X(-20),Y(7.6));
+  g.fillText('funnel',X(-1.5),Y(-7.0));g.fillText('clamp spring',X(4),Y(-7.0)+22);g.fillText('busbar',X(5),Y(2.4)-6);
+  /* ferrule: pin tip at depth d, collar behind it, wire behind the collar */
+  const cx=x=>X(d-x),Z=z=>Y(z+ez);
+  g.fillStyle='#c9ccd0';g.strokeStyle=ink;g.lineWidth=1.2;g.fillRect(cx(FER.pin),Z(pinD/2),FER.pin*k,pinD*k);g.strokeRect(cx(FER.pin),Z(pinD/2),FER.pin*k,pinD*k);
+  g.fillStyle='#222';g.beginPath();g.moveTo(cx(FER.pin),Z(1.15));g.lineTo(cx(FER.L),Z(FER.colD/2));g.lineTo(cx(FER.L),Z(-FER.colD/2));g.lineTo(cx(FER.pin),Z(-1.15));g.closePath();g.fill();
+  g.fillStyle=WIRE_CSS[kw];g.fillRect(cx(36),Z(WIRE.d/2),(36-FER.L)*k,WIRE.d*k);
+  const del=comp.delta[R][kw]||0,a=comp.ev.attach[R][kw],rl=comp.ev.release[R][kw],held=a!=null&&t>=a&&(rl==null||t<rl);
+  if(held){g.fillStyle='rgba(61,111,158,.55)';g.fillRect(cx(FER.L+0.6+del+NOSE.len),Z(-NOSE.wireUp+NOSE.below),NOSE.len*k,NOSE.below*k);g.fillStyle=mute;g.fillText('fingertip nose (beside the wire)',cx(FER.L+del+NOSE.len)-120,Z(NOSE.below-NOSE.wireUp+0.8));}
+  g.fillStyle=ink;g.font='700 24px Archivo,sans-serif';
+  const jam=I&&I.jam&&t>=I.t0,searching=I&&I.tA!=null&&t>=I.tA&&t<I.tPush&&!I.jam,seated=d>=DEPTH.seat-0.05;
+  const txt=!ds?`ferrule ${R} not near its terminal`:jam?`not found, ${lat.toFixed(2)} mm off the axis`:searching?`spiral search: tip ${lat.toFixed(2)} mm off the axis`:seated?'seated, collar on the funnel':d>DEPTH.spring-0.6&&d<DEPTH.open?`pin opens the clamp spring, ${d.toFixed(1)} mm`:d>0.01?`sliding in, ${d.toFixed(1)} mm`:d>-0.01?`touching the funnel, ${lat.toFixed(2)} mm off the axis`:`${(-d).toFixed(1)} mm before the face`;
+  g.fillText(txt,X(-20),Y(-9.5));
+  g.fillStyle=mute;g.font='20px Archivo,sans-serif';g.fillText('5 mm',X(-20),Y(-11.6));g.fillRect(X(-20),Y(-12.2),5*k,3);}
+
+/* top view of the mounting plate */
+const mapC=$('map');
+function drawMap(){const g=mapC.getContext('2d'),W=mapC.width,H=mapC.height;g.clearRect(0,0,W,H);
+  const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green');const k=W/0.46,P=(x,y)=>[W/2+x*k,H/2-y*k];
+  g.fillStyle='#d7d8d0';const [a0,b0]=P(-CAB.W/2,CAB.H/2);g.fillRect(a0,b0,CAB.W*k,CAB.H*k);g.fillStyle='#c4c8cb';const [a1,b1]=P(-PLATE.W/2,PLATE.H/2);g.fillRect(a1,b1,PLATE.W*k,PLATE.H*k);
+  DUCTS.forEach(d=>{const [x0,y0]=d.ax==='x'?P(d.a0,d.c+DUCT.w/2):P(d.c-DUCT.w/2,d.a1);const w=(d.ax==='x'?d.a1-d.a0:DUCT.w)*k,h=(d.ax==='x'?DUCT.w:d.a1-d.a0)*k;g.fillStyle='#9fa29e';g.fillRect(x0,y0,w,h);g.fillStyle='#7d807c';g.fillRect(x0+2,y0+2,w-4,h-4);});
+  const rM=objPose('rail',t),rp=V(0,0,0).setFromMatrixPosition(rM),onCab=Math.abs(rp.x)<0.2&&Math.abs(rp.y)<0.15;
+  if(onCab){const [x,y]=P(rp.x-RAILD.L/2,rp.y+0.0175);g.fillStyle='#b9bec2';g.fillRect(x,y,RAILD.L*k,0.035*k);g.strokeStyle=mute;g.strokeRect(x,y,RAILD.L*k,0.035*k);}
+  ['s1','s2'].forEach(n=>{const p=V(0,0,0).setFromMatrixPosition(objPose(n,t));if(Math.abs(p.x)<0.2&&Math.abs(p.y)<0.15){const [x,y]=P(p.x,p.y);g.fillStyle=p.z<ZPL+0.006?green:'#888';g.beginPath();g.arc(x,y,5,0,7);g.fill();}});
+  ['mcb','con'].forEach(D=>{const Mx=objPose(D,t),p=V(0,0,0).setFromMatrixPosition(Mx);if(Math.abs(p.x)>0.2||Math.abs(p.y)>0.15)return;const d=DEV[D],[x,y]=P(p.x-d.w/2*MM,p.y+d.h/2*MM);
+    g.fillStyle=D==='mcb'?'#f4f5f1':'#4a4e54';g.fillRect(x,y,d.w*MM*k,d.h*MM*k);g.strokeStyle=ink;g.lineWidth=1;g.strokeRect(x,y,d.w*MM*k,d.h*MM*k);
+    g.fillStyle=D==='mcb'?'#333':'#eee';g.font='600 13px Archivo,sans-serif';g.textAlign='center';const [cx,cy]=P(p.x,p.y);g.fillText(D==='mcb'?'Q1':'K1',cx,cy+5);g.textAlign='left';});
+  WIRES.forEach(Wr=>{const pts=wireAt(Wr.k,t);if(!pts)return;g.strokeStyle=WIRE_CSS[Wr.k];g.lineWidth=3;g.beginPath();pts.forEach((q,i)=>{const [x,y]=P(q.x,q.y);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();});
+  ['mcb','con'].forEach(D=>{if(!comp.OS[D].placed)return;const placed=t>=(comp.ev.obj[D][0]&&comp.ev.obj[D][0].tr||1e9);if(!placed)return;
+    for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D,kk,false),[x,y]=P(C.o.x,C.o.y),R=D==='mcb'?'A':'B',I=comp.ev.ins[R][kk],ok=I&&I.clickT!=null&&t>=I.clickT;g.fillStyle=ok?WIRE_CSS[kk]:'#fff';g.strokeStyle=ink;g.beginPath();g.arc(x,y,4.5,0,7);g.fill();g.stroke();}});
+  ['A','B'].forEach(R=>{const s=tcpAt(R,t),[x,y]=P(s.p.x,s.p.y);g.strokeStyle=R==='A'?'#e4002b':cssCol('--amber');g.lineWidth=2.5;g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.moveTo(x,y-7);g.lineTo(x,y+7);g.stroke();g.font='700 13px Archivo,sans-serif';g.fillStyle=g.strokeStyle;g.fillText(R,x+8,y-6);});
+  g.fillStyle=mute;g.font='600 13px Archivo,sans-serif';g.fillText('cabinet top',W/2-34,b0-4>12?b0-4:14);}
+
+/* ================= FRAME ================= */
+function shotRef(name,kA,kB){if(name==='cell')return V(0,0,0);if(name==='cab')return V(0,0,ZPL);if(name==='railMag')return NEST.rail.clone();if(name==='hole1')return HOLE0[0].clone().setZ(ZPL);if(name==='hole2')return HOLE0[1].clone().setZ(ZPL);
+  if(name==='outlet')return V(RAIL.front,RAIL.y,RAIL.z);if(name==='tipA')return tipA0(kA);if(name==='tipB')return tipB0(kB);if(name==='termA')return termFrame('A',kA).o;if(name==='termB')return termFrame('B',kB).o;return V(0,0,0);}
+function shotPose(c){const s=SHOTS[c.shot],o=shotRef(s.ref,c.kA||0,c.kB||0);return {p:o.clone().add(V(...s.pos).multiplyScalar(MM)),q:o.clone().add(V(...s.tgt).multiplyScalar(MM))};}
+function camAt(t){const K=comp.cams;let cur=shotPose(K[0]||{shot:'overview'});for(const k of K){if(t<k.t0)break;const tgt=shotPose(k);const a=mj(Math.min(1,(t-k.t0)/(k.t1-k.t0)));cur={p:cur.p.clone().lerp(tgt.p,a),q:cur.q.clone().lerp(tgt.q,a)};if(a<1)break;}return cur;}
+let frameN=0;
+function themeColors(){const v=getComputedStyle(view).backgroundColor;scene.background=new THREE.Color(v);}
+function poseRobot(R){const Rb=ROB[R],st=tcpAt(R,t),b=toBase(R,st.p,st.psi);const seed=Rb.lastQ||seeds[R][clamp(Math.round(t/0.1),0,seeds[R].length-1)];const q=ik(b.p,b.psi,seed,Rb.lastQ?6:30,st.tilt,st.pitch);Rb.lastQ=q;
+  const T=fk(q);for(let i=1;i<=6;i++){Rb.L[i].matrix.copy(T[i]);Rb.L[i].matrixWorldNeedsUpdate=true;}Rb.URJ.forEach((j,i)=>j.rotation.z=q[i]);setTheta(Rb,thetaFor(st.w));return st;}
+function updateFeeder(){const ev=comp.ev;let kp=-1,kf=0;
+  for(let j=0;j<NWIRE;j++){if(ev.attach.A[j]!=null&&t>=ev.attach.A[j])kp=j;if(ev.feed[j]&&t>=ev.feed[j].t0)kf=j;}
+  let close=0,lift=0;if(kp>=0){const aB=ev.attach.B[kp];if(aB==null||t<aB)close=clamp((ellAt(kp,t)-(EP.w[kp].lmax-2))/1.5,0,1);lift=presLift(kp,t);}
+  FEED.car.position.z=RAIL.z+lift*LIFT*MM;FEED.jaws.forEach((j,i)=>j.position.x=(i?1:-1)*(3.5-1.4*close)*MM);
+  const ang=(ellAt(kf,t)+kf*900)/12;FEED.rollers[0].rotation.z=ang;FEED.rollers[1].rotation.z=-ang;}
+function update(){
+  poseRobot('A');poseRobot('B');
+  ONAMES.forEach(n=>{const g=OBJG[n];g.matrix.copy(objPose(n,t));g.matrixWorldNeedsUpdate=true;});
+  { const L=comp.ev.obj.s1;OBJG.s2.visible=!!(L.length&&t>=L[0].ta);
+    const sg=comp.ev.obj.driver.filter(x=>x.ta<=t).pop();let sp=0;if(sg){const st=tcpAt(sg.R,sg.tr!=null&&t>=sg.tr?sg.tr:t);sp=st.spin-sg.spin;}OBJG.driver.userData.spin.rotation.z=-sp;}
+  WIRES.forEach(W=>{const pts=wireAt(W.k,t),vis=!!pts;W.mesh.visible=W.cA.visible=W.cB.visible=vis;if(!vis){W.lastF=null;return;}
+    const fk2=clamp((t-W.rec.t0)*wireFPS,0,W.rec.nf-1);if(W.lastF===null||Math.abs(W.lastF-fk2)>1e-4){drawWire(W,pts);W.lastF=fk2;}
+    placeFerrule(W.cA,pts[0],pts[1]);placeFerrule(W.cB,pts[W.n-1],pts[W.n-2]);});
+  updateFeeder();
+  ['A','B'].forEach(R=>{ROB[R].cone.visible=comp.ev.det.some(d=>d.R===R&&t>=d.t0-0.2&&t<d.t1);});
+  /* green flashes: device latch clicks and seated ferrules */
+  const fl=[];comp.ev.click.forEach(c=>{if(t>=c.t&&t<c.t+0.9){const p=V(0,-DEV[c.obj].h/2*MM,DEV[c.obj].fr*MM*0.5).applyMatrix4(objPose(c.obj,t));fl.push({p,a:(t-c.t)/0.9,n:V(0,0,1),s:30});}});
+  ['A','B'].forEach(R=>comp.ev.ins[R].forEach(I=>{if(I&&I.clickT!=null&&t>=I.clickT&&t<I.clickT+0.9){const C=termFrame(R,I.k);fl.push({p:C.o.clone().add(V(-Math.cos(C.yaw)*0.0003,-Math.sin(C.yaw)*0.0003,0)),a:(t-I.clickT)/0.9,n:V(Math.cos(C.yaw),Math.sin(C.yaw),0),s:8});}}));
+  flash.forEach((m,j)=>{const f=fl[j];m.visible=!!f;if(!f)return;m.position.copy(f.p);const r=(f.s*0.3+f.s*a2(f.a))*MM;m.scale.set(r,r,r);m.material.opacity=1-f.a;m.quaternion.setFromUnitVectors(V(0,0,1),f.n);});
+  if(autoCam){const c=camAt(t);cam.position.copy(c.p);controls.target.copy(c.q);cam.lookAt(c.q);}
+  const pick=L=>{const j=L.findIndex(p=>t<p.t1);return L[j<0?L.length-1:j];};const P=pick(comp.phases),Sb=pick(comp.sub);
+  if(shown.ph!==P.name+Sb.key){shown.ph=P.name+Sb.key;$('phName').textContent=Sb.name;$('phNum').textContent=P.name;$('phText').textContent=PHASE_TEXT[Sb.name]||'';comp.phases.forEach(p=>p.el.classList.toggle('cur',p===P));}
+  const g=activeSeg(t);
+  if(shown.st!==g.i){shown.st=g.i;$('stName').textContent=(glErr?'3D view unavailable in this browser (WebGL is off). ':'')+`Step ${g.i+1}, ${g.R==='F'?'feeder':'robot '+g.R}: ${g.s.name}`;document.querySelectorAll('#stepRows tr[data-i]').forEach(r=>r.classList.toggle('cur',+r.dataset.i===g.i));}
+  ['A','B'].forEach(R=>{const S=comp.segs[R];let cur=null;for(const x of S){if(x.t0<=t)cur=x;else break;}const busy=cur&&t<cur.t1;
+    const ev=comp.ev,nSeat=ev.ins[R].filter(I=>I&&I.clickT!=null&&t>=I.clickT).length;
+    $('st'+R).innerHTML=`${R} <small>${esc(busy?cur.s.name.toLowerCase():'waiting')}</small>`;
+    const k=wireOf(R,t),ds=depthAt(R,t,k);const d=ds&&ds.d>-40&&ds.lat<5?ds.d:null;$('d'+R).style.width=(d==null?0:clamp(d/DEPTH.seat,0,1)*100)+'%';
+    $('tx'+R).textContent=(d==null?'ferrule depth –':d>0.3?`ferrule depth ${d.toFixed(2)} mm`:`ferrule ${Math.max(0,d).toFixed(2)} mm in, ${ds.lat.toFixed(2)} mm off axis`)+` · ${nSeat} of ${NWIRE} seated`;});
+  $('head').style.left=(t/comp.T*100)+'%';
+}
+const a2=a=>a;
+function resize(){const W=view.clientWidth,H=view.clientHeight;renderer.setSize(W,H,false);cam.aspect=W/H;cam.fov=W/H<1?50:35;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(view);
+const fails={};
+function step(n,f){try{f();}catch(e){fails[n]=(fails[n]||0)+1;if(fails[n]===1)__report(n,e);}}
+const _m=new THREE.Matrix4();
+function camPose(R){const Rb=ROB[R];Rb.G.updateMatrixWorld(true);const o=Rb.camO.clone().addScaledVector(Rb.camF,0.002).applyMatrix4(Rb.G.matrixWorld);const f=Rb.camF.clone().transformDirection(Rb.G.matrixWorld);
+  const x=V(-1,0,0).transformDirection(Rb.G.matrixWorld);const y=f.clone().negate().cross(x).normalize();const x2=y.clone().cross(f.clone().negate());return {o,f,x:x2,y};}
+function detOverlay(R,g2,W,H){const D=comp.ev.det.filter(d=>d.R===R&&t>=d.t0&&t<d.t1+1.2);if(!D.length)return;const d=D[D.length-1];const a=clamp((t-d.t0)/(d.t1-d.t0),0,1);
+  const prj=p=>{const v=p.clone().project(wcam);return [(v.x+1)/2*W,(1-v.y)/2*H,v.z<1];};
+  const blue=cssCol('--blue'),green=cssCol('--green');g2.lineWidth=2;g2.font='600 19px Archivo,sans-serif';
+  const label=(s,x,y,c)=>{g2.fillStyle='rgba(0,0,0,.6)';const w=g2.measureText(s).width+10;g2.fillRect(x,y-18,w,24);g2.fillStyle=c;g2.fillText(s,x+5,y);};
+  const boxOf=pts=>{const P=pts.map(prj).filter(p=>p[2]);if(!P.length)return null;const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return [Math.min(...xs)-6,Math.min(...ys)-6,Math.max(...xs)+6,Math.max(...ys)+6];};
+  const blink=()=>{g2.globalAlpha=a<1?0.5+0.5*Math.sin(t*20)**2:1;};
+  const tg=d.target,n=EP.noise;
+  if(/^(rail|mcb|con)Pick$/.test(tg)){const D2=tg.replace('Pick',''),Bx=new THREE.Box3().setFromObject(OBJG[D2]),c=[];for(const x of [Bx.min.x,Bx.max.x])for(const y of [Bx.min.y,Bx.max.y])for(const z of [Bx.min.z,Bx.max.z])c.push(V(x,y,z));
+    const b=boxOf(c);if(!b)return;g2.strokeStyle=blue;blink();g2.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);g2.globalAlpha=1;const o=EP.obj[D2],e=n[tg];
+    label(a<1?'searching…':`${D2==='rail'?'DIN rail':D2==='mcb'?'breaker':'contactor'}: ${(o.dx+e[0]).toFixed(1)} / ${(o.dy+e[1]).toFixed(1)} mm, ${(o.yaw+e[2]).toFixed(1)}° (true ${o.yaw.toFixed(1)}°)`,Math.max(8,Math.min(b[0],W-540)),Math.max(24,b[1]-6),blue);}
+  else if(tg==='railSeat'){[0,1].forEach(j=>{const p=prj(holePos(j,false));if(!p[2])return;g2.strokeStyle=a>=1?green:blue;blink();g2.beginPath();g2.arc(p[0],p[1],10,0,7);g2.stroke();g2.globalAlpha=1;});
+    label(a<1?'finding the tapped holes…':`holes: ${EP.holes.map(h=>`${h[0].toFixed(2)}/${h[1].toFixed(2)}`).join(', ')} mm off the drawing`,12,26,a<1?blue:green);}
+  else if(/Seat$/.test(tg)){const M=objPose('rail',t),p1=prj(V(-0.15,0.0175,0.0075).applyMatrix4(M)),p2=prj(V(0.15,0.0175,0.0075).applyMatrix4(M)),p3=prj(V(-0.15,-0.0175,0.0075).applyMatrix4(M)),p4=prj(V(0.15,-0.0175,0.0075).applyMatrix4(M));
+    g2.strokeStyle=blue;blink();[[p1,p2],[p3,p4]].forEach(([a1,b1])=>{if(a1[2]&&b1[2]){g2.beginPath();g2.moveTo(a1[0],a1[1]);g2.lineTo(b1[0],b1[1]);g2.stroke();}});g2.globalAlpha=1;label(a<1?'fitting the rail lips…':'rail lips found, seat set',12,26,blue);}
+  else if(/^end/.test(tg)){if(d.k>=NWIRE)return;const tip=tg==='endA'?tipA0(d.k):tipB0(d.k),u=tg==='endA'?V(-1,0,0):V(1,0,0);const pts=[];for(const s of [0,14,30])for(const dz of [-2,2])for(const dy of [-2,2])pts.push(tip.clone().addScaledVector(u,-s*MM).add(V(0,dy*MM,dz*MM)));
+    const b=boxOf(pts);if(!b)return;g2.strokeStyle=blue;blink();g2.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);g2.globalAlpha=1;const ct=prj(tip);g2.fillStyle=blue;g2.beginPath();g2.arc(ct[0],ct[1],4,0,7);g2.fill();
+    const e=EP.w[d.k].noise[tg];label(a<1?'searching…':`wire ${d.k+1}, ferrule ${R}: tip ±${Math.max(Math.abs(e[0]),Math.abs(e[1]),0.05).toFixed(2)} mm`,Math.max(8,Math.min(b[0],W-400)),Math.max(24,b[1]-6),blue);}
+  else if(/^term/.test(tg)){const D2=R==='A'?'mcb':'con';for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),c=Math.cos(C.yaw),s=Math.sin(C.yaw),yv=V(-s,c,0);const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).add(V(0,0,q*MM))));
+      if(!cs.every(p=>p[2]))continue;const tgt=kk===d.k;g2.strokeStyle=tgt?green:blue;g2.lineWidth=tgt?3:1.5;g2.globalAlpha=a<1&&!tgt?0.3+0.7*a:1;g2.beginPath();cs.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.closePath();g2.stroke();g2.globalAlpha=1;}
+    const hd=comp.hand[R][d.k]||[0,0],e=EP.w[Math.min(d.k,NWIRE-1)].noise['term'+R];
+    if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='mcb'?2*d.k+2:2*d.k+1}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
+      label(`ferrule in hand: ${(comp.delta[R][d.k]||0).toFixed(2)} mm behind the noses, ${(hd[0]+e[4]).toFixed(2)} / ${(hd[1]+e[5]).toFixed(2)} mm off axis`,12,50,blue);}
+    else label(`wire ${d.k+1}: fitting the terminal face…`,12,26,blue);}}
+function render(){
+  if(frameN++%60===0)step('reading theme colours',themeColors);
+  step('computing the robot pose',update);if(!autoCam)controls.update();
+  step('drawing the 3D view',()=>renderer.render(scene,cam));
+  if(wcOK)['A','B'].forEach(R=>step('drawing wrist camera '+R,()=>{const p=camPose(R);wcam.position.copy(p.o);_m.makeBasis(p.x,p.y,p.f.clone().negate());wcam.quaternion.setFromRotationMatrix(_m);wcam.updateMatrixWorld(true);
+    const cm=ROB[R].cam;cm.visible=false;const c2=ROB[R==='A'?'B':'A'].cone,v2=c2.visible;c2.visible=false;try{wcR.render(scene,wcam);}catch(e){wcOK=false;throw e;}cm.visible=true;c2.visible=v2;
+    const el=wcEl[R],g2=el.getContext('2d');g2.drawImage(offC,0,0,el.width,el.height);detOverlay(R,g2,el.width,el.height);}));
+  const W=view.clientWidth,H=view.clientHeight,far=cam.position.distanceTo(controls.target)>0.7;
+  const place=(el,p,vis)=>{const v=p.clone().project(cam);vis=vis&&v.z<1&&v.x>-1&&v.x<1&&v.y>-0.92&&v.y<0.95;el.style.display=vis?'':'none';if(vis){el.style.left=((v.x+1)/2*W)+'px';el.style.top=((1-v.y)/2*H)+'px';}};
+  TAGS.forEach(o=>place(o.el,o.p(),far&&!(o.hide&&o.hide())));
+  step('drawing the force plot',drawForce);
+  if(frameN%2===0){step('drawing the section',()=>drawSection(secR));step('drawing the plate map',drawMap);}}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(playing){t+=dt*speed;if(t>=comp.T){t=0;ROB.A.lastQ=ROB.B.lastQ=null;}}render();}
+const qs=new URLSearchParams(location.search);
+window.__stage='compiling the step program';
+if(qs.has('seed'))prog.seed=+qs.get('seed');
+load(prog);$('src').value=srcText(prog);window.__stage='sizing the view';resize();window.__stage='running';
+
+/* ================= COLLISION CHECK: sweeps the whole episode with oriented boxes ================= */
+function samples(m){const g=m.geometry,P=[];g.computeBoundingBox();const bb=g.boundingBox;
+  if(g.type==='CylinderGeometry'){const r=g.parameters.radiusTop,h=g.parameters.height;for(let k=0;k<=4;k++)for(const f of [0,0.6,1])for(let a=0;a<(f?12:1);a++){const th=a/12*PI*2;P.push(V(f*r*Math.cos(th),-h/2+k*h/4,f*r*Math.sin(th)));}}
+  else if(g.type!=='BoxGeometry'){const pa=g.attributes.position,st=Math.max(1,Math.floor(pa.count/400));for(let i=0;i<pa.count;i+=st)P.push(V(pa.getX(i),pa.getY(i),pa.getZ(i)));}
+  else for(let i=0;i<=4;i++)for(let j=0;j<=4;j++)for(let k=0;k<=4;k++)P.push(V(bb.min.x+(bb.max.x-bb.min.x)*i/4,bb.min.y+(bb.max.y-bb.min.y)*j/4,bb.min.z+(bb.max.z-bb.min.z)*k/4));return P;}
+function linkOf(o){while(o){if(o.userData&&o.userData.link)return o.userData.link;o=o.parent;}return 'gripper';}
+/* pairs that touch on purpose: a held part against the thing it is set onto, a gripper against the part it holds */
+const ALLOW={rail:/mounting plate|rail nest/,mcb:/DIN rail|^nest/,con:/DIN rail|^nest/,driver:/tool holder|screw presenter|DIN rail/};
+window.__collide=(dt=0.02,tA=0,tB=1e9)=>{const keepPlay=playing;playing=false;scene.updateMatrixWorld(true);
+  const obs=[];scene.traverse(o=>{if(o.isMesh&&o.userData.obst&&o.userData.obst!=='table'){o.geometry.computeBoundingBox();obs.push({m:o,n:o.userData.obst,part:o.userData.part,lb:o.geometry.boundingBox.clone(),inv:new THREE.Matrix4(),wb:new THREE.Box3()});}});
+  const parts={A:[],B:[]};['A','B'].forEach(R=>ROB[R].parts.forEach(m=>m.traverse(c=>{if(c.isMesh){const lk=linkOf(c);c.geometry.computeBoundingBox();parts[R].push({m:c,R,n:`${R} `+(c.name&&!/^(base|shoulder|upperarm|forearm|wrist)/.test(lk)?c.name:lk==='gripper'?'gripper':'UR5e '+lk),lk,P:samples(c),cam:/camera/.test(c.name),tip:/fingertip/.test(c.name)});}})));
+  const held={};Object.entries(OBJG).forEach(([n,g])=>{held[n]=[];g.traverse(c=>{if(c.isMesh&&(c.userData.obst||c.name)&&c.geometry.type==='BoxGeometry'||c.isMesh&&c.name==='screwdriver'){c.geometry.computeBoundingBox();held[n].push({m:c,n:n,P:samples(c)});}});});
+  const hits={};const w=V(0,0,0),lp=V(0,0,0),bb=new THREE.Box3(),bb2=new THREE.Box3();
+  const test=(p,o,tt)=>{const B=o.lb;let depth=0;p.P.forEach(q=>{w.copy(q).applyMatrix4(p.m.matrixWorld);lp.copy(w).applyMatrix4(o.inv);if(B.containsPoint(lp)){const d=Math.min(lp.x-B.min.x,B.max.x-lp.x,lp.y-B.min.y,B.max.y-lp.y,lp.z-B.min.z,B.max.z-lp.z);depth=Math.max(depth,d*(o.sc||1));}});
+    if(depth>0.00008){const k=p.n+' × '+o.n;const h=hits[k]||(hits[k]={part:p.n,obstacle:o.n,from:tt,to:tt,depthMm:0});h.to=tt;h.depthMm=Math.max(h.depthMm,+(depth/MM).toFixed(2));}};
+  let minGap=1e9,minGapAt=0;
+  for(let tt=tA;tt<Math.min(comp.T,tB);tt+=dt){seek(tt);update();scene.updateMatrixWorld(true);obs.forEach(o=>{o.inv.copy(o.m.matrixWorld).invert();o.wb.setFromObject(o.m);});
+    const hb={};ONAMES.forEach(n=>hb[n]=heldBy(n,tt));
+    ['A','B'].forEach(R=>parts[R].forEach(p=>{bb.setFromObject(p.m);p.wb=bb.clone();
+      obs.forEach(o=>{if(o.part&&hb[o.part]===R)return;if(o.part&&hb[o.part]&&hb[o.part]!==R&&o.part!=='driver')return;if(!bb.intersectsBox(o.wb))return;test(p,o,tt);});
+      if(p.cam)parts[R].forEach(s=>{if(!/upperarm|forearm|wrist1|wrist2/.test(s.lk))return;bb2.setFromObject(s.m);if(!bb.intersectsBox(bb2))return;test(p,{n:s.n,lb:s.m.geometry.boundingBox,sc:s.m.matrixWorld.getMaxScaleOnAxis(),inv:new THREE.Matrix4().copy(s.m.matrixWorld).invert()},tt);});}));
+    /* parts in a gripper against the cell */
+    ONAMES.forEach(n=>{const R=hb[n];if(!R||!held[n].length)return;const al=ALLOW[n];held[n].forEach(h=>{bb.setFromObject(h.m);obs.forEach(o=>{if(o.part===n||(al&&al.test(o.n)))return;if(o.part&&hb[o.part]===R)return;if(!bb.intersectsBox(o.wb))return;test({m:h.m,P:h.P,n:`${n} in ${R}`},o,tt);});});});
+    /* robots against wires seated at both ends */
+    WIRES.forEach(W=>{const ev=comp.ev,ra=ev.release.A[W.k],rb=ev.release.B[W.k];if(!W.rec||ra==null||rb==null||tt<Math.max(ra,rb)+0.35)return;
+      const pts=wireAt(W.k,tt).map(q=>q.clone()),all2=[];for(let j=0;j<pts.length;j++){all2.push(pts[j]);if(j<pts.length-1)for(const f of [0.33,0.67])all2.push(pts[j].clone().lerp(pts[j+1],f));}
+      const wb=new THREE.Box3().setFromPoints(all2).expandByScalar(WIRE.d/2*MM);
+      ['A','B'].forEach(R=>{const sg=tcpAt(R,tt).g;const pressing=sg&&sg.kind==='press';parts[R].forEach(p=>{if(pressing&&p.tip)return;if(!p.wb.intersectsBox(wb))return;const inv=new THREE.Matrix4().copy(p.m.matrixWorld).invert(),sc2=p.m.matrixWorld.getMaxScaleOnAxis(),rr=WIRE.d/2*MM/sc2,B=p.m.geometry.boundingBox;let depth=0;
+        all2.forEach(q=>{lp.copy(q).applyMatrix4(inv);if(lp.x>B.min.x-rr&&lp.x<B.max.x+rr&&lp.y>B.min.y-rr&&lp.y<B.max.y+rr&&lp.z>B.min.z-rr&&lp.z<B.max.z+rr){const d=Math.min(lp.x-B.min.x+rr,B.max.x+rr-lp.x,lp.y-B.min.y+rr,B.max.y+rr-lp.y,lp.z-B.min.z+rr,B.max.z+rr-lp.z)*sc2;depth=Math.max(depth,d);}});
+        if(depth>0.00008){const k=p.n+' × wire '+(W.k+1);const h=hits[k]||(hits[k]={part:p.n,obstacle:`seated wire ${W.k+1}`,from:tt,to:tt,depthMm:0});h.to=tt;h.depthMm=Math.max(h.depthMm,+(depth/MM).toFixed(2));}});});});
+    parts.A.forEach(a=>parts.B.forEach(b=>{const gap=Math.max(a.wb.min.x-b.wb.max.x,b.wb.min.x-a.wb.max.x,a.wb.min.y-b.wb.max.y,b.wb.min.y-a.wb.max.y,a.wb.min.z-b.wb.max.z,b.wb.min.z-a.wb.max.z);
+      if(gap<Math.min(minGap,0.08)){const pa=a.P.map(q=>q.clone().applyMatrix4(a.m.matrixWorld)),pb=b.P.map(q=>q.clone().applyMatrix4(b.m.matrixWorld));let d=1e9;for(const x of pa)for(const y of pb){const e=x.distanceToSquared(y);if(e<d)d=e;}d=Math.sqrt(d);if(d<minGap){minGap=d;minGapAt=tt;}}
+      if(gap>0)return;test(a,{n:b.n,lb:b.m.geometry.boundingBox,sc:b.m.matrixWorld.getMaxScaleOnAxis(),inv:new THREE.Matrix4().copy(b.m.matrixWorld).invert()},tt);}));}
+  playing=keepPlay;return {hits:Object.values(hits).map(h=>({...h,from:+h.from.toFixed(2),to:+h.to.toFixed(2),step:activeSeg(h.from).s.name})),robotGapMm:+(minGap/MM).toFixed(0),robotGapAt:+minGapAt.toFixed(2),ikMaxMm:+(ikMax*1000).toFixed(3)};};
+$('coll').onclick=()=>{msg('Sweeping the episode every 40 ms…');setTimeout(()=>{const r=window.__collide(0.04);
+  if(!r.hits.length)msg(`No collisions: both arms, grippers, cameras and the parts they carry stay clear of the cabinet, ducts, devices, nests, feeder, the seated wires and each other. Closest approach of the two robots: about ${r.robotGapMm} mm.`);
+  else msg('Collisions: '+r.hits.map(h=>`${h.part} × ${h.obstacle} in "${h.step}" (${h.from}–${h.to} s, ${h.depthMm} mm deep)`).join('; '),true);
+  seek(0);playing=true;$('play').textContent='Pause';},30);};
+window.__ROB=ROB;window.__T=()=>comp.T;window.__F=(R,t)=>forceAt(R,t);window.__comp=()=>comp;window.__ep=()=>EP;window.__report2=report;
+window.__seek=x=>{seek(x);playing=false;$('play').textContent='Play';render();};
+window.__cam=(x,y,z,a,b,c)=>{autoCam=false;cam.position.set(x,y,z);controls.target.set(a,b,c);cam.lookAt(controls.target);render();};
+window.__auto=()=>{autoCam=true;};window.__ghost=(v)=>{['A','B'].forEach(R=>ROB[R].rig.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=v<1;o.material.opacity=v;o.material.depthWrite=v>=1;}}));};
+window.__wire=(k,t)=>{const p=wireAt(k,t);return p?p.map(q=>[q.x,q.y,q.z]):null;};
+window.__tcp=(R,t)=>{const s=tcpAt(R,t);return [s.p.x,s.p.y,s.p.z,s.psi,s.w];};
+window.__ikMax=()=>[ikMax,ikMaxAt];window.__ikList=()=>{const o={};['A','B'].forEach(R=>{const L=[];ikErrs[R].forEach((e,i)=>{if(e>0.001)L.push([+(i*0.1).toFixed(1),+(e*1000).toFixed(1)]);});o[R]=L;});return o;};window.__q=()=>seeds;window.__load=s=>{prog.seed=s;load(prog);return {T:comp.T,warn:report()};};
+if(qs.has('t'))window.__seek(+qs.get('t'));
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
