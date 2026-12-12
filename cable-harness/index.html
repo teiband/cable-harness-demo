@@ -93,6 +93,7 @@ textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,Consola
 .depth b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--green)}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.steps,.design{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.view{height:62vh;min-height:320px}.tl{grid-template-columns:auto auto}.bar{grid-column:1/-1}.bar div small{display:none}.bar div{font-size:11px;padding:4px 3px}.prog th,.prog td{padding:5px 4px;font-size:13px}.hide-s{display:none}}
+.ld-ov{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 84%,transparent);transition:opacity .5s}.ld-ov.hide{opacity:0;pointer-events:none}.ld-card{text-align:center;padding:0 20px}.ld-pc{font-size:64px;font-weight:800;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}.ld-bar{width:min(340px,70vw);height:6px;background:var(--hair);margin:14px auto 10px}.ld-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .25s}.ld-t{color:var(--mute);font-size:14px;line-height:1.5}.ld-t b{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -104,7 +105,7 @@ textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,Consola
 
 <div class="main">
   <div>
-    <div class="view" id="view">
+    <div class="view" id="view"><div class="ld-ov" id="ldOv"><div class="ld-card"><div class="ld-t" id="ldT">Loading the <b>3D scene</b></div><div class="ld-pc" id="ldPc">0 %</div><div class="ld-bar"><i id="ldBar"></i></div><div class="ld-t">Robot models, about 11 MB, loaded once.<br>The episode starts right after.</div></div></div>
       <canvas id="c" aria-label="3D view of the bimanual robot cell"></canvas>
       <div class="phase"><span class="num" id="phNum">1 / 7</span><b id="phName">Pick end A</b><span id="stName">Loading the scene</span><span id="ldMsg">Loading the UR5e and 2F-85 models…</span></div>
       <div id="tags"></div>
@@ -179,18 +180,32 @@ textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,Consola
   </div>
   <div>
     <h2>Edit the program</h2>
-    <p>Change offsets, durations, forces or the camera shot per step, then apply. Actions: <code>move</code>, <code>rel</code>, <code>home</code>, <code>grip</code>, <code>detect</code>, <code>insert</code> (with <code>search: "spiral"</code>, or without a search), <code>pulltest</code>, <code>hold</code>, and for the machine <code>make</code> (cut, strip, crimp and print the next wire in the list), <code>eject</code> (push it into the handover guide) and <code>present</code> (pin clamps and lifts contact B). <code>DEST</code> in the source sets which housing (B or C) each wire ends in. A step's <code>cut: true</code> switches to its shot without a camera move. Shots: <code>overview</code>, <code>feeder</code>, <code>graspA</code>, <code>pull</code>, <code>graspB</code>, <code>both</code>, <code>cavA</code>, <code>insA</code>, <code>cavB</code>, <code>insB</code>, <code>done</code>. <code>seed</code> sets the randomisation: per wire the stiffness, how far each end sticks out, where the contact sits in the fingers and the camera errors, plus the pose of each housing. Each wire end also gets a random roll of up to ±45° about the wire axis, which the close-up camera step estimates to about 1.5°. Remove a <code>detect</code> step to see what happens without it.</p>
+    <p>Change offsets, durations, forces or the camera shot per step, then apply. Actions: <code>move</code>, <code>rel</code>, <code>home</code>, <code>grip</code>, <code>detect</code>, <code>insert</code> (with <code>search: "spiral"</code>, or without a search), <code>pulltest</code>, <code>hold</code>, and for the machine <code>make</code> (cut, strip, crimp and print the next wire in the list), <code>eject</code> (push it into the handover guide) (<code>present</code> is no longer used: the guide has no moving parts). <code>DEST</code> in the source sets which housing (B or C) each wire ends in. A step's <code>cut: true</code> switches to its shot without a camera move. Shots: <code>overview</code>, <code>feeder</code>, <code>graspA</code>, <code>pull</code>, <code>graspB</code>, <code>both</code>, <code>cavA</code>, <code>insA</code>, <code>cavB</code>, <code>insB</code>, <code>done</code>. <code>seed</code> sets the randomisation: per wire the stiffness, how far each end sticks out, where the contact sits in the fingers and the camera errors, plus the pose of each housing. Each wire end also gets a random roll of up to ±45° about the wire axis, which the close-up camera step estimates to about 1.5°. Remove a <code>detect</code> step to see what happens without it.</p>
     <textarea id="src" spellcheck="false" aria-label="Step program as JSON"></textarea>
     <div class="row"><button id="apply">Apply</button><button id="reroll">New random episode</button><button id="reset">Reset</button><button id="coll">Check collisions</button><span id="msg"></span></div>
   </div>
 </section>
-<p class="note" style="padding-bottom:28px">Robot models: UR5e visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-85 meshes and finger kinematics from ROS-Industrial robotiq (BSD, © 2013 ROS-Industrial), converted to vertex lists for this page with custom wire fingertips in place of the stock pads. Wrist cameras: Intel RealSense D405 modelled to its datasheet (42 × 42 × 23 mm, 7–50 cm ideal range, 87° × 58° depth field of view); simplified shape, not the vendor's CAD. Wire, contacts, housings, fixtures, the wire processing machine and the handover guide are generic designs for this demo, not any vendor's product. The guide is a channel with low side lips and has a presenter pin under the wire tail that clamps contact B and lifts it 12 mm for robot B.</p>
+<p class="note" style="padding-bottom:28px">Robot models: UR5e visual meshes from ROS-Industrial universal_robot (ur_description, BSD); Robotiq 2F-85 meshes and finger kinematics from ROS-Industrial robotiq (BSD, © 2013 ROS-Industrial), converted to vertex lists for this page with custom wire fingertips in place of the stock pads. Wrist cameras: Intel RealSense D405 modelled to its datasheet (42 × 42 × 23 mm, 7–50 cm ideal range, 87° × 58° depth field of view); simplified shape, not the vendor's CAD. Wire, contacts, housings, fixtures, the wire processing machine and the handover guide are generic designs for this demo, not any vendor's product. The guide is a fixed channel with low side lips, open at the grasp window for contact B; it has no moving parts.</p>
 </div>
 
 <script>
 window.__stage="loading the 3D library";
 window.__report=function(where,e){var el=document.getElementById("err");if(!el)return;var m=(e&&(e.message||e))+"";if(el.dataset.n>3)return;el.dataset.n=(+el.dataset.n||0)+1;el.hidden=false;el.textContent+=(el.textContent?" | ":"")+"Error while "+where+": "+m;try{console.error(e)}catch(_){}};
 window.addEventListener("error",function(ev){window.__report(window.__stage,ev.error||ev.message);});
+</script>
+<script>
+/* loading progress: counts the bytes of the 3D library and the robot models as they arrive */
+(function(){var SZ={"mesh/base.json":290392,"mesh/outer_finger.json":106861,"mesh/upperarm.json":2407655,"mesh/forearm.json":903695,"mesh/inner_finger.json":132541,"mesh/wrist2.json":1216963,"mesh/inner_knuckle.json":101821,"mesh/coupling.json":192781,"mesh/wrist1.json":1037443,"mesh/base_link.json":2054941,"mesh/shoulder.json":1397563,"mesh/outer_knuckle.json":80462,"mesh/wrist3.json":54723},LIB=629820,got={},tot=LIB,libOK=false,t0=Date.now();for(var k in SZ)tot+=SZ[k];
+  function key(u){u=String(u&&u.url||u).split('?')[0];for(var k in SZ)if(u.slice(-k.length)===k)return k;return null;}
+  var _f=window.fetch;if(_f&&window.ReadableStream)window.fetch=function(u){return _f.apply(this,arguments).then(function(r){var k=key(u);if(!k||!r.ok||!r.body)return r;var n=0,rd=r.body.getReader();
+    var st=new ReadableStream({pull:function(c){return rd.read().then(function(x){if(x.done){got[k]=SZ[k];c.close();return;}n+=x.value.length;got[k]=Math.min(n,SZ[k]);c.enqueue(x.value);});}});
+    return new Response(st,{status:r.status,statusText:r.statusText,headers:r.headers});});};
+  var _o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var k=key(u);if(k){this.addEventListener('progress',function(e){got[k]=Math.min(e.loaded,SZ[k]);});this.addEventListener('loadend',function(){got[k]=SZ[k];});}return _o.apply(this,arguments);};
+  var ov=document.getElementById('ldOv'),pc=document.getElementById('ldPc'),bar=document.getElementById('ldBar'),tx=document.getElementById('ldT'),err=document.getElementById('err');
+  var iv=setInterval(function(){if(!libOK&&window.THREE&&THREE.OrbitControls)libOK=true;var s=libOK?LIB:0;for(var k in got)s+=got[k];
+    var sim=window.__simP,dl=s/tot,ready=window.__modelsReady&&window.__booted!==false||(err&&!err.hidden&&err.textContent)||Date.now()-t0>180000,p=ready?100:Math.min(99,Math.floor(100*(sim==null?dl:0.75*dl+0.25*sim)));
+    pc.textContent=p+' %';bar.style.width=p+'%';tx.innerHTML=dl<0.999?'Loading the <b>3D scene</b>':'Computing the <b>robot motions</b>';
+    if(ready){clearInterval(iv);setTimeout(function(){ov.classList.add('hide');},250);}},150);})();
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
@@ -219,11 +234,10 @@ function cycle(k){const S=[],grp=`Wire ${k+1}`,first=k===0;
   add({rob:"B", par:true, phase:"Pull out", name:"Wrist camera over the wire tail", act:"move", ref:"endB", p:[-75,0,110], dur:3.2});
   add({rob:"B", phase:"Pick end B", name:"Wrist camera close over contact B", act:"move", ref:"endB", p:[-45,0,65], dur:0.8});
   add({rob:"B", phase:"Pick end B", name:"Estimate contact B pose and roll", act:"detect", target:"endB", dur:1.4, cam:"graspB"});
-  add({rob:"F", par:true, phase:"Pick end B", name:"Presenter clamps contact B and lifts it 12 mm", act:"present", dur:0.8});
   add({rob:"B", phase:"Pick end B", name:"Open fingers to 12 mm", act:"grip", width:12, dur:0.4});
   add({rob:"B", phase:"Pick end B", name:"Pre-grasp 40 mm out, tilted to the contact roll", act:"move", ref:"endB", p:[0,0,40], dur:1.1});
-  add({rob:"B", phase:"Pick end B", name:"Descend onto the presented tail", act:"move", ref:"endB", p:[0,0,0], dur:0.9});
-  add({rob:"B", phase:"Pick end B", name:"Close on the wire, feeder lets go", act:"grip", width:"wire", dur:0.6});
+  add({rob:"B", phase:"Pick end B", name:"Descend onto the tail", act:"move", ref:"endB", p:[0,0,0], dur:0.9});
+  add({rob:"B", phase:"Pick end B", name:"Close on the wire", act:"grip", width:"wire", dur:0.6});
   add({rob:"B", phase:"Pick end B", name:"Lift the tail out of the guide", act:"move", ref:"endB", p:[0,0,45], dur:0.9});
   add({rob:"A", phase:"Transfer", name:"Contact A 25 mm before its cavity", act:"move", what:"tip", ref:"cavityA", p:[-25,0,30], dur:2.6, cam:"both"});
   add({rob:"B", par:true, phase:"Transfer", name:`Contact B 25 mm before its cavity in housing ${DEST[k]}`, act:"move", what:"tip", ref:"cavityB", p:[-25,0,30], dur:2.6});
@@ -253,8 +267,8 @@ const DEFAULT = {
 const SEARCH={capture:0.2, pitch:0.15, rps:2.5, rmax:1.2, wiggle:1.0, hz:4, approach:0.35, settle:0.2, touchN:1.5};
 const PHASE_TEXT = {
   "Pick end A":"The wire processing machine beside the table cuts each wire, strips both ends, crimps a contact on each and prints the marker, then ejects it into the handover guide, contact A first. It makes the next wire while the robots work on this one. The contact comes out turned about the wire axis by up to ±45°. Robot A brings its RealSense D405 close over the contact and estimates the contact position and its roll angle. It opens to 12 mm and approaches tilted by that roll, so the jaws sit either side of the wire and the contact is held square to the fingers. Then it closes: the grooves centre the wire, and the jaw fronts end 0.5 mm behind the insulation crimp. Because the grasp follows the roll, contact A arrives at the housing with its lance pointing up.",
-  "Pull out":"Robot A pulls the wire out of the guide, first straight, then up and toward the robots. It stays on the inner side of housing A, so the wire never runs over or around fixture A. The guide is a channel with low side lips, so the wire can only leave it upwards and cannot snag or drop through. When the tail reaches the grasp window, the guide's presenter pin closes on contact B. Meanwhile robot B moves its camera over the tail.",
-  "Pick end B":"The presenter pin clamps contact B and lifts it 12 mm out of the guide, so the tail stands free and the noses do not touch the rail. Robot B brings its camera close, estimates the contact pose and its roll (again up to ±45°), and grasps the wire right behind the crimp, tilted to that roll. The pin lets go and drops back, and robot B lifts the tail out. Now each robot holds one end and the wire hangs slack between them.",
+  "Pull out":"Robot A pulls the wire out of the guide, first straight, then up and toward the robots. It stays on the inner side of housing A, so the wire never runs over or around fixture A. The guide is a channel with low side lips, so the wire can only leave it upwards and cannot snag or drop through. Robot A stops when contact B reaches the grasp window, where the lips of the guide are open. Meanwhile robot B moves its camera over the tail.",
+  "Pick end B":"Contact B rests in the guide where its side lips are open, so the jaws can reach round the wire without touching the guide. There is no moving part in the guide. Robot B brings its camera close, estimates the contact pose and its roll (again up to ±45°), and grasps the wire right behind the crimp, tilted to that roll. Then robot B lifts the tail out. Now each robot holds one end and the wire hangs slack between them.",
   "Transfer":"Both robots carry their contact to a point 25 mm in front of its cavity (robot B to housing B for wires 1 to 3, to housing C for wires 4 to 6), while the machine ejects the next wire into the guide. Each wrist camera then measures the housing pose (it is shifted and turned a little in every episode) and where the contact sits in the fingers. The next moves use these measurements.",
   "Insert":"Both robots insert at the same time. Each moves the tip onto the cavity entry with 1.5 N. The camera estimate is only good to about 0.3 mm, so the tip often lands on the face beside the hole: the robot then runs a spiral search (0.15 mm per turn) with a 1° wiggle about the tip until the tip drops in. It pushes along the axis, still wiggling at first; the force rises to about 3.8 N on the lance ramp and falls when the lance clicks in. The push stops at 4.5 N, a 3 N pull test checks the latch, and the fingers open to only 2.6 mm, which clears the neighbouring wires.",
   "Done":"The Y-shaped harness is complete: six wires start in housing A, three of them end in housing B and three in housing C. In every housing the bottom row is filled first, so the jaws never reach over a wire that is already in. Each 600 mm wire spans about 410 mm with slack."
@@ -288,7 +302,7 @@ const WIRE_COL=[0xc8102e,0x1f4fa8,0x232326,0xe0a800,0x1e8c3a,0x7b3fa0], WIRE_CSS
 const W_WIRE=1.0;                                                        // pad gap when closed on the wire (two 0.4 mm grooves)
 const MARGIN=0.6;                                                        // planned gap between nose front and crimp
 const RAIL={front:0.50, z:0.09, end:1.22, saddle:0.05};                  // wire guide along +y, wire centre height
-const L0=35, LMAX=557.3, LIFT=12;   // LIFT: tail presenter stroke (mm)
+const L0=35, LMAX=557.3, LIFT=0;    // tail lift (mm): 0, the tail rests in the guide (there is no presenter)
 const MACH_Y=1.36;                                  // face of the wire processing machine (ejector nozzle), m
 const SLIDE=Math.round((MACH_Y-RAIL.front)/MM)+40;   // eject stroke: contact A travels from inside the machine to the outlet (mm)
 const MACH_CLIP=new THREE.Plane(new THREE.Vector3(0,-1,0),MACH_Y);   // wire inside the machine is hidden
@@ -444,10 +458,10 @@ function fDepth(d){if(d<0)return 0;if(d<DEPTH.lance)return 0.35+0.02*d;if(d<DEPT
 /* wire that robot R holds or held last at time t */
 /* tail presenter: 0 = down, 1 = contact B lifted LIFT mm; it drops back once robot B has the wire */
 function presLift(k,t){const P=comp.ev.present[k];if(!P||t<P.t0)return 0;let v=mj(clamp((t-P.t0)/(P.t1-P.t0),0,1));const aB=comp.ev.attach.B[k];if(aB!=null&&t>aB+0.4)v*=1-mj(clamp((t-aB-0.4)/0.6,0,1));return v;}
-function updateFeeder(){if(!FEED.car)return;const ev=comp.ev;let kp=-1,kf=0;
+function updateFeeder(){const ev=comp.ev;let kp=-1,kf=0;
   for(let j=0;j<NWIRE;j++){if(ev.attach.A[j]!=null&&t>=ev.attach.A[j])kp=j;if(ev.feed[j]&&t>=ev.feed[j].t0)kf=j;}
   let close=0,lift=0;if(kp>=0){const aB=ev.attach.B[kp];if(aB==null||t<aB)close=clamp((ellAt(kp,t)-(EP.w[kp].lmax-2))/1.5,0,1);lift=presLift(kp,t);}
-  FEED.car.position.z=RAIL.z+lift*LIFT*MM;FEED.jaws.forEach((j,i)=>j.position.x=(i?1:-1)*(3.0-1.2*close)*MM);
+  if(FEED.car){FEED.car.position.z=RAIL.z+lift*LIFT*MM;FEED.jaws.forEach((j,i)=>j.position.x=(i?1:-1)*(3.0-1.2*close)*MM);}
   let mk=-1,ms='';for(let j=0;j<NWIRE;j++){const m=j===0?{t0:-1,t1:-0.5}:ev.make[j],f=ev.feed[j];if(m&&t>=m.t0){mk=j;ms=t<m.t1?'make':f&&t>=f.t0&&t<f.t1?'eject':f&&t>=f.t1?'ready':'wait';}}
   if(mk<0){mk=0;ms='idle';}drawMachine(ms==='wait'?'make':ms,mk);const busy=ms==='make'||ms==='eject';MACH.lamp[0].emissiveIntensity=busy?0.1:1.6;MACH.lamp[1].emissiveIntensity=busy?1.6:0.1;}
 function contactRoll(R,k,t){const ev=comp.ev,a=ev.attach[R][k],r0=EP.w[k].roll[R]*DEG;if(a==null||t<a)return r0;const rl=ev.release[R][k];return ev.relRoll[R][k]+tcpAt(R,rl!=null&&t>=rl?rl:t).tilt;}
@@ -536,16 +550,12 @@ const RAILG=new THREE.Group();scene.add(RAILG);const FEED={};
   for(let y=RAIL.front;y<=RAIL.end+1e-6;y+=RAIL.saddle){const s=box(0.016,0.003,0.016,mat.saddle,0,y+0.0015,RAIL.z-0.0009-0.008+0.0009,RAILG,'feeder');s.name='saddle';}
   [[-0.35,0.5],[0.35,0.5]].forEach(()=>{});
   [RAIL.front+0.04,RAIL.end-0.04].forEach(y=>{box(0.02,0.02,RAIL.z-0.03,mat.aluDark,0,y,(RAIL.z-0.03)/2,RAILG,'feeder');box(0.09,0.06,0.006,mat.aluDark,0,y,0.003,RAILG,'feeder');});
-  /* side lips of the guide channel, open at the tail presenter */
-  {const o=(WIRE.d/2+LIPW+0.6)*MM,zt=RAIL.z+LIPH*MM,zb=RAIL.z-0.004;[[RAIL.front,PRES_Y-0.016],[PRES_Y+0.016,RAIL.end]].forEach(([a,b])=>[-1,1].forEach(sx=>box(0.0012,b-a,zt-zb,mat.alu,sx*(o+0.0006),(a+b)/2,(zt+zb)/2,RAILG,'feeder lip')));}
+  /* side lips of the guide channel, open at the grasp window round contact B */
+  {const o=(WIRE.d/2+LIPW+0.6)*MM,zt=RAIL.z+LIPH*MM,zb=RAIL.z-0.004;[[RAIL.front,PRES_Y-0.024],[PRES_Y+0.016,RAIL.end]].forEach(([a,b])=>[-1,1].forEach(sx=>box(0.0012,b-a,zt-zb,mat.alu,sx*(o+0.0006),(a+b)/2,(zt+zb)/2,RAILG,'feeder lip')));}
   /* tail clamp near the grasp window */
   /* tail presenter: a lift pin rises through a slot in the guide right under the tail; two jaws on its cross-bar close on the crimps of contact B
      and the pin lifts the contact LIFT mm out of the guide. Nothing sticks out sideways, so a tilted gripper can come in from either side. */
-  const car=new THREE.Group();car.position.set(0,PRES_Y,RAIL.z);RAILG.add(car);FEED.car=car;
-  const mv=m=>{m.userData.moving=true;return m;};
-  mv(box(0.004,0.004,0.026,mat.alu,0,0,-0.017,car,'feeder presenter'));
-  mv(box(0.0084,0.004,0.0014,mat.anod,0,0,-0.0047,car,'feeder presenter'));
-  FEED.jaws=[-1,1].map(sx=>mv(box(0.0012,0.004,0.0064,mat.anod,sx*0.003,0,-0.001,car,'feeder presenter')));}
+  /* no presenter: the tail rests on the guide; the lips are open at the grasp window so the jaws can reach round the wire */}
 /* ---- wire processing machine: cuts, strips, crimps both contacts and prints; ejects each finished wire into the guide.
    Generic design for this demo (no vendor's product): floor unit beside the table, face at MACH_Y, ejector nozzle in line with the guide. ---- */
 const MACH={};
@@ -864,11 +874,13 @@ function buildUI(){
     ['Contacts latched',`${I.filter(x=>x.clickT!=null).length} of ${2*NWIRE}`]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function srcText(P){return `{\n "seed": ${P.seed},\n "steps": [\n  ${P.steps.map(s=>JSON.stringify(s)).join(',\n  ')}\n ]\n}`;}
-function load(P){EP=episode(P.seed);
+function* loadGen(P){EP=episode(P.seed);
   ['A','B','C'].forEach(R=>{const F=housFrame(R,false);HOUSG[R].position.copy(F.o);HOUSG[R].rotation.z=F.yaw;});
   OBST_AABB.length=0;scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isMesh&&o.userData.obst&&o.userData.obst!=='table'&&!/feeder/.test(o.userData.obst)||o.isMesh&&o.userData.obst==='feeder'&&o.geometry.parameters&&o.geometry.parameters.depth>0.1)OBST_AABB.push(new THREE.Box3().setFromObject(o));});
   comp=compile(P);if(comp.errs.length)throw Error(comp.errs[0]);
-  simulateWires();buildSeeds();ROB.A.lastQ=ROB.B.lastQ=null;buildUI();t=Math.min(t,comp.T-0.01);}
+  comp.taut=0;{const dn=[];for(const w of WIRES){w.lastF=null;w.rec=simulateWire(w.k,dn);if(w.rec){dn.push(w.rec);comp.taut=Math.max(comp.taut,w.rec.taut);}yield;}}   // same as simulateWires(), one wire per step
+  buildSeeds();ROB.A.lastQ=ROB.B.lastQ=null;buildUI();t=Math.min(t,comp.T-0.01);}
+function load(P){for(const _ of loadGen(P));}
 function msg(s,err){$('msg').className=err?'err':'';$('msg').textContent=s;}
 function report(){const w=comp.warn.slice();if(comp.taut>1)w.push(`the wire is pulled taut by ${comp.taut.toFixed(0)} mm`);if(ikMax>0.0005)w.push(`a waypoint is out of reach (${(ikMax*1000).toFixed(1)} mm)`);return w;}
 $('apply').onclick=()=>{try{const P=JSON.parse($('src').value);if(!Array.isArray(P.steps)||!P.steps.length)throw Error('steps must be a non-empty list');P.seed=Math.round(+P.seed||1);const keep=prog;prog=P;try{load(prog);}catch(e){prog=keep;load(prog);throw e;}t=0;const w=report();msg(`Compiled ${P.steps.length} steps, ${comp.T.toFixed(1)} s.`+(w.length?' Warning: '+w.join('; ')+'.':''),w.length>0);}catch(err){msg('Not applied: '+err.message,true);}};
@@ -1019,7 +1031,10 @@ let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(playing){t+=dt*speed;if(t>=comp.T){t=0;ROB.A.lastQ=ROB.B.lastQ=null;}}render();}
 const qs=new URLSearchParams(location.search);
 window.__stage='compiling the step program';
-load(prog);$('src').value=srcText(prog);window.__stage='sizing the view';resize();window.__stage='running';
+/* first load in steps, so the page can show its progress (window.__simP, 0..1) between the wires */
+window.__booted=false;window.__simP=0;const BOOT=loadGen(prog);let bootN=0;
+function boot(){let r;try{r=BOOT.next();}catch(e){window.__report(window.__stage,e);return;}if(!r.done){window.__simP=++bootN/(NWIRE+1);setTimeout(boot,0);return;}
+  window.__simP=1;$('src').value=srcText(prog);window.__stage='sizing the view';resize();window.__stage='running';if(qs.has('t'))window.__seek(+qs.get('t'));requestAnimationFrame(loop);window.__booted=true;}
 
 /* ================= COLLISION CHECK: sweeps the whole episode with oriented boxes ================= */
 function samples(m){const g=m.geometry,P=[];g.computeBoundingBox();const bb=g.boundingBox;
@@ -1059,8 +1074,7 @@ window.__seek=x=>{seek(x);playing=false;$('play').textContent='Play';render();};
 window.__cam=(x,y,z,a,b,c)=>{autoCam=false;cam.position.set(x,y,z);controls.target.set(a,b,c);cam.lookAt(controls.target);render();};
 window.__th=()=>[ROB.A.th,ROB.B.th];window.__x=s=>eval(s);window.__cpos=(k,e)=>{const c=WIRES[k][e];const p=new THREE.Vector3();c.getWorldPosition(p);return [p.x,p.y,p.z,c.visible];};window.__ikMax=()=>ikMax;window.__load=s=>{prog.seed=s;load(prog);return {T:comp.T,warn:report(),ins:comp.ev.ins};};
 window.__dims=()=>({TCPLEN,W_OPEN,NOSE_IN,thWire:thetaFor(W_WIRE),padOpen:padPose(0),padWire:padPose(thetaFor(W_WIRE))});
-if(qs.has('t'))window.__seek(+qs.get('t'));
-requestAnimationFrame(loop);
+setTimeout(boot,0);
 })();
 </script>
 </body>
