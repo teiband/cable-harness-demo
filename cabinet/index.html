@@ -1059,26 +1059,25 @@ function buildTips(Rb){setTheta(Rb,0);Rb.rqBase.updateMatrixWorld(true);
     /* collision proxies (invisible boxes that follow the jaw's outline), used by the collision check */
     const add=(sx,sy,sz,x,y,z,nm)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(sx*MM,sy*MM,sz*MM),tipMat);me.position.set(x*MM,y*MM,z*MM);me.visible=false;me.name=nm||'fingertip';g.add(me);Rb.rp(me);return me;};
     const T=PADB.y/MM,top=-PADB.z/MM/2,L=NOSE.len,xc=NOSE.front-L/2;
-    const ni=T/2+NOSE_IN/MM,web=NOSE_IN/MM+1.0,wh=NOSE.below-NOSE.tipH,bot=PLATE_Z+NOSE.below;
-    add(L,ni+T/2,PADB.z/MM/2+PLATE_Z,xc,inward*(ni-T/2)/2,(top+PLATE_Z)/2,'fingertip plate');
-    add(L,web,wh,xc,inward*(ni-web/2),PLATE_Z+wh/2,'fingertip web');
-    add(L,NOSE.tip,NOSE.tipH,xc,inward*(ni-NOSE.tip/2),PLATE_Z+wh+NOSE.tipH/2,'fingertip nose');
+    const ni=T/2+NOSE_IN/MM,bot=PLATE_Z+NOSE.below,z0=PLATE_Z-3,outer=z=>{const u=1-clamp((z-z0)/(bot-z0),0,1);return -T/2+(ni-NOSE.tip+T/2)*(1-u*u);};   // outer face: straight down to z0, then one smooth, slightly hollow taper to the tip
+    add(L,ni+T/2,z0-top,xc,inward*(ni-T/2)/2,(top+z0)/2,'fingertip plate');
+    for(let j=0;j<12;j++){const za=z0+(bot-z0)*j/12,zb=z0+(bot-z0)*(j+1)/12,th=ni-outer(za);add(L,th,zb-za,xc,inward*(ni-th/2),(za+zb)/2,j<10?'fingertip taper':'fingertip nose');}
     /* visible part: ONE simple parallel jaw per finger. Its inner face is one flat plane from the pad down to the tip, so the two jaws
-       hold a part flat between them; only the outer side is chamfered so the tip stays slim. A round groove runs along the wire
+       hold a part flat between them; only the outer side tapers, in one smooth line from the plate to the 1 mm tip, so the tip stays slim. A round groove runs along the wire
        through the whole jaw, near the tip: the two half-grooves close round the wire. Profile (y inward, z out of the gripper), extruded along the wire. */
     const fp=new THREE.Shape(),Y=y=>y*MM,Z=z=>z*MM;
     const zg=bot-NOSE.wireUp,rg=WIRE.d/2+0.05,yc=ni+W_WIRE/2,dg=Math.sqrt(Math.max(rg*rg-(W_WIRE/2)**2,0)),dep=rg-W_WIRE/2;
     fp.moveTo(Y(-T/2),Z(top));fp.lineTo(Y(ni),Z(top));fp.lineTo(Y(ni),Z(zg-dg));
     for(let j=1;j<16;j++){const a=-Math.asin(dg/rg)+j/16*2*Math.asin(dg/rg);fp.lineTo(Y(yc-rg*Math.cos(a)),Z(zg+rg*Math.sin(a)));}
     fp.lineTo(Y(ni),Z(zg+dg));fp.lineTo(Y(ni),Z(bot));fp.lineTo(Y(ni-NOSE.tip),Z(bot));
-    fp.lineTo(Y(ni-web),Z(PLATE_Z+wh));fp.lineTo(Y(ni-web),Z(PLATE_Z));fp.lineTo(Y(-T/2),Z(PLATE_Z-3));fp.lineTo(Y(-T/2),Z(top));
-    const G=new THREE.ExtrudeGeometry(fp,{depth:1,bevelEnabled:false,curveSegments:4});
+    {for(let j=19;j>=2;j--){const z=z0+(bot-z0)*j/20;fp.lineTo(Y(outer(z)),Z(z));}const zf=z0+(bot-z0)*2/20;fp.quadraticCurveTo(Y(-T/2),Z(z0),Y(-T/2),Z(z0-3));}fp.lineTo(Y(-T/2),Z(top));
+    const G=new THREE.ExtrudeGeometry(fp,{depth:1,bevelEnabled:false,curveSegments:10});
     const P=G.attributes.position;for(let j=0;j<P.count;j++){const a=P.getX(j),b=P.getY(j),c=P.getZ(j);P.setXYZ(j,(NOSE.front-L+c*L)*MM,inward*a,b);}
     G.computeVertexNormals();
     const tipG=new THREE.Group();tipG.name='fingertip';g.add(tipG);
     const tm=tipMat.clone();tm.side=THREE.DoubleSide;const jm=new THREE.Mesh(G,tm);jm.castShadow=true;tipG.add(jm);
     /* mounting: a 1.5 mm locating tongue in the finger's pad seat, and two M3 cap screws through the jaw into the finger's pad holes */
-    const tg=new THREE.Mesh(new THREE.BoxGeometry(12*MM,1.5*MM,24*MM),tipMat);tg.position.set(xc*MM,-inward*(T/2+0.75)*MM,(top+12+2)*MM);tipG.add(tg);
+    const tg=new THREE.Mesh(new THREE.BoxGeometry(12*MM,1.5*MM,24*MM),tipMat);tg.position.set(xc*MM,-inward*(T/2+0.75)*MM,(top+12+2)*MM);tg.scale.z=Math.min(1,(z0-3-top-2)/24);tg.position.z=(top+2+12*tg.scale.z)*MM;tipG.add(tg);
     [-12.5,-2.5].forEach(zz=>{const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5*MM,1.5*MM,(T+5)*MM,12),mat.anod);sh.position.set(xc*MM,-inward*2*MM,zz*MM);tipG.add(sh);});});}
 buildTips(ROB.A);buildTips(ROB.B);
 const D405={w:0.042,h:0.042,t:0.023,y:0.08,z:0.095,FOVY:2*Math.atan(Math.tan(29*DEG)/2),ASP:Math.tan(43.5*DEG)/Math.tan(29*DEG)};
