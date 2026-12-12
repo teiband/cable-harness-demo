@@ -302,7 +302,15 @@ function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Obj
   add({rob:"B", phase:"Pick the wire", name:"Descend onto the tail", act:"move", ref:"endB", p:[0,0,0], dur:0.8});
   add({rob:"B", phase:"Pick the wire", name:"Close on the wire", act:"grip", width:"wire", dur:0.6});
   add({rob:"B", id:`tailB${k}`, phase:"Pick the wire", name:"Lift the tail out of the guide", act:"move", ref:"endB", p:[0,0,60], dur:0.9});
-  add({rob:"B", id:`highB${k}`, phase:"Pick the wire", name:"Lift the tail high, so the wire hangs clear of the cabinet", act:"move", ref:"endB", p:[0,-40,330], dur:1.4});
+  add({rob:"B", phase:"Pick the wire", name:"Ferrule B over the regrip tube, gripper turned flat so the ferrule points down", act:"move", what:"tip", ref:"holderB", p:[-30,0,0], dur:2.0, cam:"regrip"});
+  add({rob:"B", phase:"Pick the wire", name:"Lower ferrule B 10 mm into the tube", act:"move", what:"tip", ref:"holderB", p:[10,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the wire", name:"Let go: ferrule B stands upright in the tube", act:"grip", width:8, park:true, dur:0.4});
+  add({rob:"B", phase:"Pick the wire", name:"Lift off along the wire", act:"rel", p:[0,0,45], dur:0.6});
+  add({rob:"B", phase:"Pick the wire", name:"Turn upright over the tube", act:"move", ref:"parkB", p:[0,0,45], dur:1.3});
+  add({rob:"B", phase:"Pick the wire", name:"Open fingers to 12 mm", act:"grip", width:12, dur:0.3});
+  add({rob:"B", phase:"Pick the wire", name:"Descend, the wire end between the jaw tip grooves", act:"move", ref:"parkB", p:[0,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the wire", name:"Close: the wire end is held upright, the wire leaves sideways between the jaws", act:"grip", width:"wire", axial:true, dur:0.6});
+  add({rob:"B", id:`highB${k}`, phase:"Pick the wire", name:"Lift ferrule B out of the tube and high, so the wire hangs clear of the cabinet", act:"move", ref:"parkB", p:[0,-60,150], dur:1.4});
   add({rob:"B", id:`holdB${k}`, phase:"Insert ferrule A", name:"Carry the end over the cabinet to the front right", act:"move", ref:"holdB", p:[0,0,0], dur:2.4, cam:"both"});
   add({rob:"A", wait:`highB${k}`, phase:"Insert ferrule A", name:"Carry ferrule A high over the contactor", act:"move", what:"tip", ref:"termA", p:[-70,0,250], dur:2.4});
   add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before contactor terminal ${2*k+1}/L${k+1}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
@@ -317,13 +325,13 @@ function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Obj
   add({rob:"A", id:`aOut${k}`, phase:"Lay the wire", name:"Lift off, out of robot B's way", act:"rel", p:[-40,0,70], dur:0.7});
   add({rob:"A", phase:"Lay the wire", name:"Back to home", act:"home", dur:1.8});
   add({rob:"B", wait:`aOut${k}`, phase:"Lay the wire", name:"Carry the end along the upper duct to the breaker, the wire drops in", act:"lead", lay:true, ref:"D2", from:"D1", slack:15, dur:1.8});
-  add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 25 mm before breaker push-in terminal ${2*k+2}`, act:"move", what:"tip", ref:"termB", p:[-25,0,30], dur:2.2, cam:"insB"});
+  add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 35 mm above breaker push-in terminal ${2*k+2}`, act:"move", what:"tip", ref:"termB", p:[-35,0,0], dur:2.2, cam:"insB"});
   add({rob:"B", phase:"Insert ferrule B", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termB", dur:1.2});
   add({rob:"B", phase:"Insert ferrule B", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termB", p:[-3,0,0], dur:1.1});
   add({rob:"B", phase:"Insert ferrule B", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
   add({rob:"B", phase:"Insert ferrule B", name:"Pull test, 10 N", act:"pulltest", N:10, dur:0.9});
   add({rob:"B", phase:"Insert ferrule B", name:"Open fingers to 4 mm", act:"grip", width:4, dur:0.4});
-  add({rob:"B", phase:"Insert ferrule B", name:"Lift off", act:"rel", p:[0,25,60], dur:0.8});
+  add({rob:"B", phase:"Insert ferrule B", name:"Lift off", act:"rel", p:[0,-15,70], dur:0.8});
   return S;}
 const DEFAULT = {
   seed: 5,
@@ -340,10 +348,10 @@ const PHASE_TEXT = {
   "Screw the rail":"Robot B drives screw 1 through the right slot: it touches the hole, runs the screw down ten turns and stops when the torque reaches 2.0 Nm. With one screw in, the rail can no longer move, so robot A lets go and clears the way. B fetches screw 2 and drives it through the left slot.",
   "Pick the devices":"Both robots fetch a device from the nests in front of the cabinet: robot A a 3-pole contactor (3RT2015-2 type, size S00, spring-loaded terminals), robot B a 3-pole circuit breaker (SX203-C16 type, push-in terminals). Each camera locates its device, and the fingers close on its sides. Robot B first puts the screwdriver back.",
   "Snap onto the rail":"Each device goes onto the rail the way an electrician does it: tipped 12° so the hook on its back catches the top lip of the rail, then tipped down until the spring latch snaps behind the bottom lip, at about 30 N. Robot A goes first with the contactor; robot B snaps the breaker on to its right.",
-  "Pick the wire":"The wire processing machine beside the table cuts the next wire from the list, strips both ends, crimps a ferrule on each and prints the marker, then ejects it into the handover guide. It starts on the next wire as soon as robot B has lifted the tail out, so it is ready long before the robots come back. Robot A locates ferrule A, grips the wire right behind the collar and pulls it out to the left. Robot A stops when ferrule B reaches the grasp window, where the lips of the guide are open; robot B locates it and grips it the same way. The guide has no moving parts.",
+  "Pick the wire":"The wire processing machine beside the table cuts the next wire from the list, strips both ends, crimps a ferrule on each and prints the marker, then ejects it into the handover guide. It starts on the next wire as soon as robot B has lifted the tail out, so it is ready long before the robots come back. Robot A locates ferrule A, grips the wire right behind the collar and pulls it out to the left. Robot A stops when ferrule B reaches the grasp window, where the lips of the guide are open; robot B locates it and grips it the same way. Because the breaker takes its wires from the front, robot B then turns its gripper flat, stands ferrule B upright in a fixed regrip tube, lets go and takes it again from above: now the wire end lies along the jaw tip grooves and the wire leaves sideways between the jaws. The guide has no moving parts.",
   "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a top terminal of the contactor (1/L1, 3/L2 or 5/L3), measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the spring-loaded terminal; with a ferrule it goes in without opening the spring with a tool. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
   "Lay the wire":"Both devices have their push-in or spring terminals on top, so the whole wire lies in the upper duct. Robot A opens its fingers to 4 mm and runs back along the wire, so the wire slides through the slot between the jaws and is drawn down into the duct as the hand passes. Meanwhile robot B holds the free end high above the breaker, so the wire runs straight up from the duct and nothing sags over a duct wall. When A has left, B lowers the end along the upper duct to the breaker and the rest of the wire drops in.",
-  "Insert ferrule B":"Robot B brings ferrule B out of the upper duct between two fingers to a push-in terminal on top of the breaker (2, 4 or 6), measures terminal and ferrule and pushes it in the same way. Then both robots go back for the next wire.",
+  "Insert ferrule B":"Robot B brings ferrule B upright over a push-in entry on the front of the breaker (2, 4 or 6), measures entry and ferrule and pushes it straight down, the way the breaker is wired by hand from the front. Then both robots go back for the next wire.",
   "Done":"The breaker push-in outputs 2, 4 and 6 feed the contactor inputs 1/L1, 3/L2 and 5/L3: brown, black and grey, all laid in the upper duct. The breaker's bottom screw terminals stay free for the busbar, the contactor's bottom terminals for the motor."
 };
 /* camera shots: mm in the frame of a named feature (world axes, origin at the feature) */
@@ -359,6 +367,7 @@ const SHOTS = {
   machine:{ref:"outlet", pos:[1100,-2000,1410], tgt:[900,0,-90]},
   pull:{ref:"cell", pos:[-600,-900,800], tgt:[-80,120,150]},
   graspB:{ref:"tipB", pos:[230,-250,230], tgt:[0,0,40]},
+  regrip:{ref:"regripB", pos:[200,-260,200], tgt:[0,0,20]},
   both:{ref:"cab", pos:[-250,-700,650], tgt:[0,0,60]},
   insA:{ref:"termA", pos:[-110,120,100], tgt:[0,0,0]},
   route:{ref:"cab", pos:[300,-520,620], tgt:[60,0,20]},
@@ -386,8 +395,8 @@ const LIP=7.5;                                      // device back (rail lip top
 /* ABB SX203-C16 (SX200 FlexLine, 3 modules): 52.5 W x 88 H x 69 D, front 45 mm (DIN 43880); push-in load terminals 2/4/6 on top,
    screw terminals 1/3/5 at the bottom for the busbar. Siemens SIRIUS 3RT2015-2 (size S00, spring-loaded): 45 W x 70 H x 73 D,
    main terminals 2/T1-6/T3 at the bottom, 1/L1-5/L3 at the top. Dimensions from the datasheets; the shape is drawn from product photos. */
-const DEV={mcb:{w:52.5,h:88,sh:44,fr:69,frH:45,x:0.075,grip:56,side:1,xs:[-17.5,0,17.5],tz:30,open:70,close:52.5},
-           con:{w:45,h:70,sh:50,fr:73,frH:43,x:-0.060,grip:62,side:1,xs:[-11.5,0,11.5],tz:38,open:62,close:45}};
+const DEV={mcb:{w:52.5,h:88,sh:44,fr:69,frH:45,x:0.075,grip:56,side:1,xs:[-17.5,0,17.5],ey:8,ent:90,open:70,close:52.5},
+           con:{w:45,h:70,sh:50,fr:73,frH:43,x:-0.060,grip:62,side:1,xs:[-11.5,0,11.5],tz:38,ent:0,open:62,close:45}};
 const DA='con', DB='mcb';                           // robot A wires the contactor (left), robot B the breaker (right)
 const FER={L:14,pin:8,pinD:1.7,colD:3.8};
 const WIRE={d:3.0,seg:6,sGrip:17.6};                // sGrip: grip centre to ferrule tip (collar 14 mm, 0.6 mm gap, half a 6 mm nose)
@@ -409,10 +418,11 @@ const NEST={rail:V(-0.20,-0.33,0.04), con:V(-0.50,-0.30,0.03), mcb:V(0.50,-0.30,
 const BITLEN=0.205;                                 // grip centre to bit tip along the tool axis
 const SCREW={len:8, head:3.5, headD:9.5};
 const HOLDB=V(0.10,0.12,0.30);
+const REGRIP={B:V(-0.11,0.38,0.28)};   // rims of the regrip tubes: a ferrule stands in one upright so the robot can take it along its fingers
 
 /* ================= ROUTE OF EACH WIRE (cabinet = world, no yaw) ================= */
-const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, DZ=D=>ZPL+(LIP+DEV[D].tz)*MM;
-function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*d.h/2*MM,DZ(D));}
+const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, DZ=D=>ZPL+(LIP+(DEV[D].ent?DEV[D].sh:DEV[D].tz))*MM;
+function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*(d.ent?d.h/2-d.ey:d.h/2)*MM,DZ(D));}
 function routeNom(k){const a=termNom(DA,k),b=termNom(DB,k);
   const at=f=>V(a.x+(b.x-a.x)*f,0.10,ZMID);   // push-in variant: the whole run lies in the upper duct
   return {T1:a,D1:V(a.x,0.10,ZMID),L1:at(0.45),C1:at(0.6),V1:at(0.75),C2:at(0.9),D2:V(b.x,0.10,ZMID),T2:b};}
@@ -441,8 +451,8 @@ const dirs=(psi,tl=0,pt=0)=>{let X=V(Math.cos(psi),Math.sin(psi),0),Y=V(Math.sin
   if(tl){const c=Math.cos(tl),s=Math.sin(tl),X2=X.clone().multiplyScalar(c).add(Y.clone().cross(X).multiplyScalar(s)),Z2=Z.clone().multiplyScalar(c).add(Y.clone().cross(Z).multiplyScalar(s));X=X2;Z=Z2;}
   if(pt){const c=Math.cos(pt),s=Math.sin(pt),Y2=Y.clone().multiplyScalar(c).add(X.clone().cross(Y).multiplyScalar(s)),Z2=Z.clone().multiplyScalar(c).add(X.clone().cross(Z).multiplyScalar(s));Y=Y2;Z=Z2;}
   return {X,Y,Z};};
-const uOf=psi=>dirs(psi).Y;
-const handV=(psi,h)=>dirs(psi).X.multiplyScalar(h[0]*MM).add(V(0,0,h[1]*MM));
+const uOf=(psi,tl,pt)=>dirs(psi,tl,pt).Y;
+const handV=(psi,h,tl,pt)=>{const D=dirs(psi,tl,pt);return D.X.multiplyScalar(h[0]*MM).addScaledVector(D.Z,-h[1]*MM);};
 const near2Pi=(a,ref)=>a+2*PI*Math.round((ref-a)/(2*PI));
 function toolM(p,psi,tl,pt){const D=dirs(psi,tl,pt);return new THREE.Matrix4().makeBasis(D.X,D.Y,D.Z).setPosition(p);}
 const poseM=(p,yaw)=>new THREE.Matrix4().makeRotationZ(yaw).setPosition(p);
@@ -458,21 +468,24 @@ function objInit(name,est){const o=EP.obj[name];
 /* rail seat: the two tapped holes as they are (true) or as the camera measured them */
 function holePos(j,est){const h=EP.holes[j],n=est?EP.noise.railSeat:[0,0,0];return HOLE0[j].clone().add(V((h[0]+n[0])*MM,(h[1]+n[1])*MM,ZPL));}
 /* devices: terminal entry of wire k in the device frame */
-const termLocal=(D,k)=>V(DEV[D].xs[k]*MM,DEV[D].side*DEV[D].h/2*MM,DEV[D].tz*MM);
+/* ent 0: entry on the end face, the wire goes in parallel to the plate (contactor);
+   ent 90: entry on the front shoulder ey mm in from the end face, the wire goes in straight down (breaker, front-entry push-in) */
+const termLocal=(D,k)=>{const d=DEV[D];return d.ent?V(d.xs[k]*MM,d.side*(d.h/2-d.ey)*MM,d.sh*MM):V(d.xs[k]*MM,d.side*d.h/2*MM,d.tz*MM);};
+const termAxes=(yaw,pt)=>{const c=Math.cos(yaw),s=Math.sin(yaw),C=Math.cos(pt),S=Math.sin(pt);return {cu:V(c*C,s*C,-S),cy:V(-s,c,0),cz:V(c*S,s*S,C)};};
 
 /* ================= COMPILER: steps -> timed segments for both robots ================= */
 function compile(P){
   const segs={A:[],B:[],F:[]},all=[],errs=[],warn=[];
-  const mk=R=>({tcp:HOME[R].p.clone(),psi:HOME[R].psi,tilt:0,pitch:0,w:85,spin:0,held:null,screw:null,k:0,delta:0,deltaEst:MARGIN,hand:[0,0],handEst:[0,0],seen:{},relEst:null});
+  const mk=R=>({tcp:HOME[R].p.clone(),psi:HOME[R].psi,tilt:0,pitch:0,w:85,spin:0,held:null,screw:null,k:0,delta:0,deltaEst:MARGIN,hand:[0,0],handEst:[0,0],seen:{},relEst:null,axial:false});
   const st={A:mk('A'),B:mk('B')};
   const OS={};ONAMES.forEach(n=>OS[n]={M:objInit(n,false),est:objInit(n,null),seen:false,by:null,rel:null});
-  const ev={attach:{A:[],B:[]},release:{A:[],B:[]},latched:{A:[],B:[]},ins:{A:[],B:[]},pull:{A:[],B:[]},delta:{A:[],B:[]},hand:{A:[],B:[]},feed:[],make:[],present:[],det:[],obj:{},F:[],click:[],dev:{}};
+  const ev={attach:{A:[],B:[]},release:{A:[],B:[]},latched:{A:[],B:[]},ins:{A:[],B:[]},pull:{A:[],B:[]},delta:{A:[],B:[]},hand:{A:[],B:[]},feed:[],make:[],present:[],det:[],obj:{},F:[],click:[],dev:{},holds:{A:[],B:[]},park:{A:[],B:[]}};
   ONAMES.forEach(n=>ev.obj[n]=[]);
   const OS0={};ONAMES.forEach(n=>OS0[n]=OS[n].M.clone());
   const tEnd={A:0,B:0,F:0},idEnd={};
   const devM=D=>OS[D].M;
-  const termW=(D,k,est,R)=>{const M=devM(D),p=termLocal(D,k).applyMatrix4(M),e=new THREE.Euler().setFromRotationMatrix(M);let yaw=e.z+(DEV[D].side<0?PI/2:-PI/2);
-    if(est){const n=EP.w[k].noise['term'+R],c=Math.cos(yaw),s=Math.sin(yaw);p.add(V(-s*n[0]*MM,c*n[0]*MM,n[1]*MM));yaw+=n[2]*DEG;}return {o:p,yaw};};
+  const termW=(D,k,est,R)=>{const M=devM(D),p=termLocal(D,k).applyMatrix4(M),e=new THREE.Euler().setFromRotationMatrix(M);let yaw=e.z+(DEV[D].side<0?PI/2:-PI/2)+(DEV[D].ent>=89?PI:0);const pt=DEV[D].ent*DEG;   // front entry: yaw points out, so the wire leaves towards the duct
+    if(est){const n=EP.w[k].noise['term'+R],A=termAxes(yaw,pt);p.addScaledVector(A.cy,n[0]*MM).addScaledVector(A.cz,n[1]*MM);yaw+=n[2]*DEG;}return Object.assign({o:p,yaw,pt},termAxes(yaw,pt));};
   const railM=()=>OS.rail.M;
   const frame=(name,R)=>{const S=st[R];
     if(name==='cell')return {o:V(0,0,0),yaw:0};
@@ -487,6 +500,8 @@ function compile(P){
     if(name==='mcbSeat'||name==='conSeat'){const D=name.slice(0,3),M=railM(),e=new THREE.Euler().setFromRotationMatrix(M);const n=S.seen[name]?EP.noise[name]:[0,0,0];
       const o=V(DEV[D].x+n[0]*MM,n[1]*MM,(RAILD.h*1000-LIP+LIP)*MM).applyMatrix4(M);return {o,yaw:e.z+PI/2+n[2]*DEG};}
     if(name==='outlet')return {o:V(RAIL.front,RAIL.y,RAIL.z),yaw:PI};
+    if(name==='holderA'||name==='holderB'){const yaw=0,pt=PI/2;/* gripper flat, body towards robot B's base */return Object.assign({o:REGRIP[name.slice(-1)].clone(),yaw,pt},termAxes(yaw,pt));}
+    if(name==='parkA'||name==='parkB'){const P=ev.park[name.slice(-1)][st[name.slice(-1)].k];if(!P)return null;return {o:P.tip.clone().addScaledVector(P.u,-(WIRE.sGrip+MARGIN)*MM),yaw:0};}
     if(name==='pull'){const k=Math.min(st.A.k,NWIRE-1),dist=(EP.w[k].lmax-WIRE.sGrip)/1.02+1;return {o:V(RAIL.front,RAIL.y,RAIL.z).addScaledVector(PULLDIR,dist*MM),yaw:PI};}
     if(name==='endA'){const k=st.A.k;if(k>=NWIRE)return null;const seen=S.seen['endA'+k],n=EP.w[k].noise.endA;const tip=seen?tipA0(k).add(V(-n[0]*MM,n[1]*MM,0)):V(RAIL.front-L0*MM,RAIL.y,RAIL.z);return {o:tip.add(V((WIRE.sGrip+MARGIN)*MM,0,0)),yaw:PI};}
     if(name==='endB'){const k=st.B.k;if(k>=NWIRE)return null;const seen=S.seen['endB'+k],n=EP.w[k].noise.endB;const tip=seen?tipB0(k).add(V(n[0]*MM,n[1]*MM,0)):V(RAIL.front+TAIL*MM,RAIL.y,RAIL.z+LIFT*MM);return {o:tip.add(V(-(WIRE.sGrip+MARGIN)*MM,0,0)),yaw:0};}
@@ -495,7 +510,7 @@ function compile(P){
       if(name==='T1'&&OS[DA].placed)return {o:termW(DA,k,false).o,yaw:0,k};if(name==='T2'&&OS[DB].placed)return {o:termW(DB,k,false).o,yaw:0,k};
       if(name==='D1'&&OS[DA].placed)o.x=termW(DA,k,false).o.x;if(name==='D2'&&OS[DB].placed)o.x=termW(DB,k,false).o.x;o.z=ZDT;return {o,yaw:RYAW[name],k};}
     return null;};
-  const tipOf=(p,psi,S)=>p.clone().addScaledVector(uOf(psi),(WIRE.sGrip+S.delta)*MM).add(handV(psi,S.hand));
+  const tipOf=(p,psi,S,tl=0,pt=0)=>p.clone().addScaledVector(S.axial?dirs(psi,tl,pt).Z:uOf(psi,tl,pt),(WIRE.sGrip+S.delta)*MM).add(S.axial?V(0,0,0):handV(psi,S.hand,tl,pt));
   let feedN=0,makeN=0;
   P.steps.forEach((s,i)=>{
     const R=s.rob==='B'?'B':s.rob==='F'?'F':'A';let dur=Math.max(0.05,+s.dur||1);
@@ -513,10 +528,10 @@ function compile(P){
     const T0=()=>toolM(from,psi0,tl0,pt0);
     const seg=(o)=>Object.assign({R,i,s,psi0:psi1,psi1,tl0:tl1,tl1,pt0:pt1,pt1,w0:w1,w1,sp0:S.spin,sp1:S.spin,ease:'mj'},o);
     const target=(F,pp,what)=>{const p0=(pp||[0,0,0]).map(Number),c=Math.cos(F.yaw),n=Math.sin(F.yaw);
-      const pos=F.o.clone().add(V((p0[0]*c-p0[1]*n)*MM,(p0[0]*n+p0[1]*c)*MM,p0[2]*MM));
-      psi1=s.keep?psi0:near2Pi(F.yaw+(+s.rot||0)*DEG+PI/2,psi0);pt1=(+s.pitch||0)*DEG;tl1=0;const D=dirs(psi1,tl1,pt1);
+      const pos=F.cu?F.o.clone().addScaledVector(F.cu,p0[0]*MM).addScaledVector(F.cy,p0[1]*MM).addScaledVector(F.cz,p0[2]*MM):F.o.clone().add(V((p0[0]*c-p0[1]*n)*MM,(p0[0]*n+p0[1]*c)*MM,p0[2]*MM));
+      psi1=s.keep?psi0:near2Pi(F.yaw+(+s.rot||0)*DEG+PI/2,psi0);pt1=F.pt!=null&&what==='tip'&&!S.axial?F.pt:(+s.pitch||0)*DEG;tl1=0;const D=dirs(psi1,tl1,pt1);
       if(!what)return pos;
-      if(what==='tip'){if(S.held!=='wire'){errs.push(`step ${i+1}: robot ${R} holds no wire end to place`);return pos;}return pos.addScaledVector(D.Y,-(WIRE.sGrip+S.deltaEst)*MM).sub(handV(psi1,S.handEst));}
+      if(what==='tip'){if(S.held!=='wire'){errs.push(`step ${i+1}: robot ${R} holds no wire end to place`);return pos;}if(S.axial)return pos.addScaledVector(D.Z,-(WIRE.sGrip+S.deltaEst)*MM);return pos.addScaledVector(D.Y,-(WIRE.sGrip+S.deltaEst)*MM).sub(handV(psi1,S.handEst,tl1,pt1));}
       if(what==='bit'){if(S.held!=='driver'){errs.push(`step ${i+1}: robot ${R} holds no screwdriver`);return pos;}return pos.addScaledVector(D.Z,-BITLEN);}
       if(S.held!==what||!S.relEst){errs.push(`step ${i+1}: robot ${R} does not hold "${what}"`);return pos;}
       const rp=V(0,0,0).setFromMatrixPosition(S.relEst);return pos.sub(D.X.multiplyScalar(rp.x).add(D.Y.multiplyScalar(rp.y)).add(D.Z.multiplyScalar(rp.z)));};
@@ -530,7 +545,7 @@ function compile(P){
         if(S.w<2||S.w>8)warn.push(`step ${i+1}: robot ${R} traces the wire with the fingers ${S.w} mm open; 3 to 6 mm keeps it between the noses`);
         tl1=(+s.tilt||0)*DEG;pt1=0;const po=(s.p||[0,0,0]).map(Number),pos=F.o.clone().add(V(po[0]*MM,po[1]*MM,-(+s.depth||12)*MM));
         if(s.over){const zc=ZDT+9*MM,a=from.clone().setZ(zc),b=pos.clone().setZ(zc);G=[];let tt=t0;
-          G.push(seg({t0:tt,t1:tt+dur*0.25,from,to:a,psi0,psi1:psi0,kind:'trace'}));tt+=dur*0.25;
+          G.push(seg({t0:tt,t1:tt+dur*0.25,from,to:a,psi0,psi1:psi0,tl0,pt0,kind:'trace'}));tt+=dur*0.25;
           G.push(seg({t0:tt,t1:tt+dur*0.45,from:a,to:b,psi0,psi1,kind:'trace'}));tt+=dur*0.45;
           G.push(seg({t0:tt,t1:tt+dur*0.3,from:b,to:pos,psi0:psi1,psi1,kind:'trace'}));tt+=dur*0.3;}
         else kind='trace';to=pos;}}
@@ -553,15 +568,23 @@ function compile(P){
         else if(w1>w0&&S.held===s.obj){const T=T0();O.M=T.clone().multiply(O.rel);O.by=null;O.seg.tr=t0+dur*0.3;O.seg.M=O.M.clone();S.held=null;S.relEst=null;O.placed=true;
           ev.F.forEach(f=>{if(f.R===R&&f.type==='hold'&&f.t1==null)f.t1=t0+dur*0.3;});}
         else errs.push(`step ${i+1}: robot ${R} cannot ${w1<w0?'take':'let go of'} "${s.obj}" here`);}
+      else if(!S.held&&s.width==='wire'&&s.axial&&k<NWIRE){const P=ev.park[R][k],D=dirs(psi0,tl0,pt0);
+        if(!P||P.t1!=null)errs.push(`step ${i+1}: robot ${R} has no parked wire end to grip upright`);
+        else{const d=from.clone().sub(P.tip),al=-d.dot(P.u)/MM-WIRE.sGrip,lat=d.clone().addScaledVector(P.u,-d.dot(P.u)).length()/MM,ang=Math.acos(clamp(D.Z.dot(P.u),-1,1))/DEG;
+          if(lat>1.5||Math.abs(al)>4||ang>3)warn.push(`step ${i+1}: robot ${R} closed ${lat.toFixed(1)} mm beside the upright wire end and missed it`);
+          else if(al<0)errs.push(`step ${i+1}: robot ${R} closes on the collar of ferrule ${R}`);
+          else{S.held='wire';S.axial=true;S.delta=al;S.hand=[0,0];S.deltaEst=MARGIN;S.handEst=[0,0];P.t1=t0+dur*0.7;ev.delta[R][k]=S.delta;ev.hand[R][k]=S.hand;ev.holds[R][k].push({t0:t0+dur*0.7,t1:null,axial:true,delta:S.delta,hand:[0,0]});}}}
       else if(!S.held&&s.width==='wire'&&k<NWIRE){
         const tip=R==='A'?tipA0(k):tipB0(k),u=uOf(psi0);const d=from.clone().addScaledVector(u,WIRE.sGrip*MM).sub(tip);
         const along=-d.dot(u)/MM,lat=Math.hypot(d.x-d.dot(u)*u.x,d.y-d.dot(u)*u.y)/MM,dz=Math.abs(d.z)/MM;
         if(R==='A'&&(!ev.feed[k]||t0<ev.feed[k].t1))errs.push(`step ${i+1}: robot A grasps wire ${k+1} before the machine has ejected it`);
         else if(lat<1.5&&dz<1.2&&Math.abs(along)<4){
           if(along<0)errs.push(`step ${i+1}: robot ${R} closes on the collar of ferrule ${R} (${(-along).toFixed(1)} mm too far forward). Add a detect step before the grasp.`);
-          else{S.held='wire';S.delta=along;S.hand=EP.w[k].hand[R].slice();S.deltaEst=MARGIN;S.handEst=[0,0];ev.attach[R][k]=t0+dur*0.7;ev.delta[R][k]=S.delta;ev.hand[R][k]=S.hand;}}
+          else{S.held='wire';S.delta=along;S.hand=EP.w[k].hand[R].slice();S.deltaEst=MARGIN;S.handEst=[0,0];ev.attach[R][k]=t0+dur*0.7;ev.delta[R][k]=S.delta;ev.hand[R][k]=S.hand;S.axial=false;(ev.holds[R][k]=ev.holds[R][k]||[]).push({t0:t0+dur*0.7,t1:null,axial:false,delta:S.delta,hand:S.hand.slice()});}}
         else warn.push(`step ${i+1}: robot ${R} closed ${lat.toFixed(1)} mm beside the wire and missed it`);}
-      else if(S.held==='wire'&&w1>W_WIRE+0.5){S.held=null;ev.release[R][S.k]=t0+dur*0.3;S.k++;S.delta=0;S.hand=[0,0];S.deltaEst=MARGIN;S.handEst=[0,0];}}
+      else if(S.held==='wire'&&w1>W_WIRE+0.5&&s.park){const H=ev.holds[R][k];H[H.length-1].t1=t0+dur*0.3;const u=S.axial?dirs(psi0,tl0,pt0).Z:uOf(psi0,tl0,pt0);
+        ev.park[R][k]={t0:t0+dur*0.3,t1:null,tip:tipOf(from,psi0,S,tl0,pt0),u};S.held=null;S.axial=false;}
+      else if(S.held==='wire'&&w1>W_WIRE+0.5){S.held=null;{const H=ev.holds[R][S.k];if(H&&H.length)H[H.length-1].t1=t0+dur*0.3;}S.axial=false;ev.release[R][S.k]=t0+dur*0.3;S.k++;S.delta=0;S.hand=[0,0];S.deltaEst=MARGIN;S.handEst=[0,0];}}
     else if(s.act==='pickscrew'){const O=OS[s.obj];if(!O||S.held!=='driver'){errs.push(`step ${i+1}: robot ${R} needs the screwdriver to pick "${s.obj}"`);}
       else{const T=T0(),bit=V(0,0,BITLEN).applyMatrix4(T),hp=V(0,0,0).setFromMatrixPosition(O.M);if(bit.distanceTo(hp)>0.0015)warn.push(`step ${i+1}: the bit is ${(bit.distanceTo(hp)/MM).toFixed(1)} mm off the screw head`);
         O.rel=T.clone().invert().multiply(O.M);O.by=R;S.screw=s.obj;const sg={R,ta:t0+dur*0.5,tr:null,rel:O.rel.clone(),spin:S.spin};ev.obj[s.obj].push(sg);O.seg=sg;}}
@@ -581,13 +604,13 @@ function compile(P){
       ev.det.push({R,k,target:tg,t0,t1:t0+dur,i});}
     else if(s.act==='insert'){
       if(S.held!=='wire')errs.push(`step ${i+1}: robot ${R} holds no ferrule to insert`);
-      else{const k=S.k,C=termW(R==='A'?DA:DB,k,false),u=uOf(psi0),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
-        const rel=tipOf(from,psi0,S).sub(C.o);
-        const d0=rel.dot(cu)/MM,e=[rel.dot(cy)/MM,rel.z/MM],lat=Math.hypot(e[0],e[1]),ang=Math.acos(clamp(u.dot(cu),-1,1))/DEG;
+      else{const k=S.k,C=termW(R==='A'?DA:DB,k,false),u=S.axial?dirs(psi0,tl0,pt0).Z:uOf(psi0,tl0,pt0),cu=C.cu,cy=C.cy,cz=C.cz;
+        const rel=tipOf(from,psi0,S,tl0,pt0).sub(C.o);
+        const d0=rel.dot(cu)/MM,e=[rel.dot(cy)/MM,rel.dot(cz)/MM],lat=Math.hypot(e[0],e[1]),ang=Math.acos(clamp(u.dot(cu),-1,1))/DEG;
         const srch=s.search==='spiral',cap=srch?SEARCH.capture:0.8,L=WIRE.sGrip+S.delta;
         const I={R,k,i,t0,d0,lat,e,ang,search:srch,maxN:+s.maxN||20,clickT:null,jam:false,searchT:0,turns:0,travel:DEPTH.seat};
         G=[];let cur=from.clone(),tt=t0;
-        const push=(g)=>{G.push(seg(Object.assign({L},g)));};
+        const push=(g)=>{G.push(seg(Object.assign({L,ax:S.axial},g)));};
         if(ang>3||d0>0.5||d0<-8){I.jam=true;const tr=Math.max(0,-0.3-d0);push({t0:tt,t1:tt+dur,from:cur,to:cur.clone().addScaledVector(u,tr*MM),kind:'approach'});cur=G[0].to;tt+=dur;
           warn.push(`step ${i+1}: ferrule ${R} of wire ${k+1} cannot be inserted (${ang>3?`${ang.toFixed(1)}° tilted`:`${d0.toFixed(1)} mm from the entry`})`);}
         else{
@@ -595,8 +618,8 @@ function compile(P){
           let th=0,found=lat<cap;
           if(!found&&srch){const b=SEARCH.pitch/(2*PI),thMax=SEARCH.rmax/b;for(th=0;th<=thMax;th+=0.01){const r=b*th;if(Math.hypot(e[0]+r*Math.cos(th),e[1]+r*Math.sin(th))<cap){found=true;break;}}if(!found)th=thMax;}
           if(srch||!found){const om=2*PI*SEARCH.rps,b=SEARCH.pitch/(2*PI),d=th/om+SEARCH.settle;
-            const to2=cur.clone().addScaledVector(cy,b*th*Math.cos(th)*MM).add(V(0,0,b*th*Math.sin(th)*MM));
-            push({t0:tt,t1:tt+d,from:cur,to:to2,kind:'search',th,b,om,cy:cy.clone(),wig:SEARCH.wiggle});I.searchT=th/om;I.turns=th/(2*PI);cur=to2;tt+=d;}
+            const to2=cur.clone().addScaledVector(cy,b*th*Math.cos(th)*MM).addScaledVector(cz,b*th*Math.sin(th)*MM);
+            push({t0:tt,t1:tt+d,from:cur,to:to2,kind:'search',th,b,om,cy:cy.clone(),cz:cz.clone(),wig:SEARCH.wiggle});I.searchT=th/om;I.turns=th/(2*PI);cur=to2;tt+=d;}
           I.tPush=tt;
           if(!found){I.jam=true;warn.push(`step ${i+1}: ferrule ${R} of wire ${k+1} not found within ${srch?SEARCH.rmax+' mm of spiral search':'the funnel'} (${lat.toFixed(2)} mm off the axis)`);}
           else{const toP=cur.clone().addScaledVector(u,DEPTH.seat*MM);push({t0:tt,t1:tt+dur,from:cur,to:toP,kind:'insert',ease:'press',wig:srch?SEARCH.wiggle*0.6:0});cur=toP;
@@ -638,10 +661,10 @@ const _segIdx={A:0,B:0};
 function tcpAt(R,t){const S=comp.segs[R];let g=null;for(const x of S){if(x.t0<=t)g=x;else break;}
   if(!g)return {p:HOME[R].p.clone(),psi:HOME[R].psi,tilt:0,pitch:0,w:85,spin:0,g:null};
   const r=clamp((t-g.t0)/(g.t1-g.t0),0,1),m=mj(r);let p,psi=g.psi0+(g.psi1-g.psi0)*m,env=0;
-  if(g.kind==='search'){const tau=t-g.t0,th=Math.min(g.th,g.om*tau),rr=g.b*th;p=g.from.clone().addScaledVector(g.cy,rr*Math.cos(th)*MM).add(V(0,0,rr*Math.sin(th)*MM));
+  if(g.kind==='search'){const tau=t-g.t0,th=Math.min(g.th,g.om*tau),rr=g.b*th;p=g.from.clone().addScaledVector(g.cy,rr*Math.cos(th)*MM).addScaledVector(g.cz||V(0,0,1),rr*Math.sin(th)*MM);
     env=clamp(Math.min(tau,g.t1-t)/0.12,0,1);}
   else{p=g.from.clone().lerp(g.to,easeOf(g,r));if(g.wig)env=Math.sin(PI*clamp(r/0.55,0,1));}
-  if(g.wig&&env>0){const phi=g.wig*DEG*env*Math.sin(2*PI*SEARCH.hz*(t-g.t0)),tip=p.clone().addScaledVector(uOf(psi),g.L*MM);psi+=phi;p=tip.addScaledVector(uOf(psi),-g.L*MM);}
+  if(g.wig&&env>0&&!g.ax){const phi=g.wig*DEG*env*Math.sin(2*PI*SEARCH.hz*(t-g.t0)),ptw=(g.pt0||0)+((g.pt1||0)-(g.pt0||0))*m,tlw=(g.tl0||0)+((g.tl1||0)-(g.tl0||0))*m,tip=p.clone().addScaledVector(uOf(psi,tlw,ptw),g.L*MM);psi+=phi;p=tip.addScaledVector(uOf(psi,tlw,ptw),-g.L*MM);}
   const sp=(g.sp0||0)+((g.sp1||0)-(g.sp0||0))*(g.ease==='lin'?r:m);
   return {p,psi,tilt:(g.tl0||0)+((g.tl1||0)-(g.tl0||0))*m,pitch:(g.pt0||0)+((g.pt1||0)-(g.pt0||0))*m,w:g.w0+(g.w1-g.w0)*m,spin:sp,g};}
 function activeSeg(t){let best=null;for(const g of comp.all)if(g.t0<=t&&t<g.t1&&(!best||g.t0>best.t0))best=g;if(!best){for(const g of comp.all)if(g.t0<=t&&(!best||g.t1>best.t1))best=g;}return best||comp.all[0];}
@@ -657,13 +680,17 @@ const heldBy=(name,t)=>{for(const sg of comp.ev.obj[name])if(sg.ta-0.8<=t&&(sg.t
 function fDepth(d){if(d<0)return 0;if(d<DEPTH.spring)return 0.4+0.1*d;if(d<DEPTH.open)return 0.65+(d-DEPTH.spring)/(DEPTH.open-DEPTH.spring)*13.4;if(d<DEPTH.open+1)return 14-5*(d-DEPTH.open);return 9;}
 function presLift(k,t){const P=comp.ev.present[k];if(!P||t<P.t0)return 0;let v=mj(clamp((t-P.t0)/(P.t1-P.t0),0,1));const aB=comp.ev.attach.B[k];if(aB!=null&&t>aB+0.4)v*=1-mj(clamp((t-aB-0.4)/0.6,0,1));return v;}
 function wireOf(R,t){const a=comp.ev.attach[R];let k=0;for(let j=0;j<a.length;j++)if(a[j]!=null&&a[j]<=t)k=j;return k;}
-function heldPose(R,k,t){const st=tcpAt(R,t),u=uOf(st.psi);const tip=st.p.clone().addScaledVector(u,(WIRE.sGrip+comp.delta[R][k])*MM).add(handV(st.psi,comp.hand[R][k]));return {tip,u};}
-function endPose(R,k,t){const ev=comp.ev,a=ev.attach[R][k],r=ev.release[R][k];if(a==null||t<a)return null;
-  if(r==null||t<r)return heldPose(R,k,t);if(ev.latched[R][k])return heldPose(R,k,r);return 'free';}
+function heldPose(R,k,t,h){const st=tcpAt(R,t),D=dirs(st.psi,st.tilt,st.pitch);h=h||{axial:false,delta:comp.delta[R][k],hand:comp.hand[R][k]};
+  if(h.axial){const u=D.Z;return {tip:st.p.clone().addScaledVector(u,(WIRE.sGrip+h.delta)*MM),u,ex:D.Y};}   // held upright in the jaw tip grooves: the wire leaves sideways between the jaws
+  const u=D.Y;const tip=st.p.clone().addScaledVector(u,(WIRE.sGrip+h.delta)*MM).add(handV(st.psi,h.hand,st.tilt,st.pitch));return {tip,u};}
+function endPose(R,k,t){const ev=comp.ev,H=ev.holds[R][k]||[],P=ev.park[R][k];
+  for(const h of H)if(t>=h.t0&&(h.t1==null||t<h.t1))return heldPose(R,k,t,h);
+  if(P&&t>=P.t0&&(P.t1==null||t<P.t1))return {tip:P.tip.clone(),u:P.u.clone()};
+  if(!H.length||t<H[0].t0)return null;const last=H[H.length-1];if(ev.latched[R][k]&&last.t1!=null&&t>=last.t1)return heldPose(R,k,last.t1,last);return 'free';}
 const termFrame=(R,k)=>comp.termW(R==='A'?DA:DB,k,false);
 function depthAt(R,t,k){if(k==null)k=wireOf(R,t);const e=endPose(R,k,t);if(!e||e==='free')return null;
-  const C=termFrame(R,k),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
-  const r=e.tip.clone().sub(C.o);return {k,d:r.dot(cu)/MM,ey:r.dot(cy)/MM,ez:r.z/MM,lat:Math.hypot(r.dot(cy),r.z)/MM};}
+  const C=termFrame(R,k),cu=C.cu,cy=C.cy,cz=C.cz;
+  const r=e.tip.clone().sub(C.o);return {k,d:r.dot(cu)/MM,ey:r.dot(cy)/MM,ez:r.dot(cz)/MM,lat:Math.hypot(r.dot(cy),r.dot(cz))/MM};}
 function forceAt(R,t){let F=0;
   comp.ev.ins[R].forEach((I,k)=>{if(!I||t<I.t0)return;const Pt=comp.ev.pull[R][k];
     if(t<=I.t1){
@@ -820,10 +847,10 @@ function buildDevice(D){const d=DEV[D],g=new THREE.Group(),w=d.w*MM,h=d.h*MM,sh=
     b(0.044,0.003,0.003,dk,0,0.007,fr+0.0095,'toggle');
     b(0.006,0.004,0.0005,M(0x9a0f1f),17.5*MM,-0.009,fr+0.00025);                                       // contact position window
     plate(tex(256,80,'#e4e5e0','#222',(c)=>{c.font='800 46px Arial';c.fillText('C16',12,58);c.font='600 20px Arial';c.fillText('400 V~',130,34);c.fillText('3P  6 kA',130,64);}),w*0.86,0.0135,0,-0.0155,fr+0.0005);
-    /* top: push-in load terminals 2/4/6, wire entry + grey release button */
-    d.xs.forEach((x,i)=>{endHole(1,x*MM,d.tz*MM,4.4*MM,4.4*MM);endHole(1,x*MM,(d.tz+8)*MM,4.0*MM,2.2*MM);
-      b(5.0*MM,6*MM,1.4*MM,gr,x*MM,h/2-0.004,sh+0.0007);
-      plate(tex(48,32,'#e4e5e0','#222',(c,W2)=>{c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+2),W2/2,24);}),0.007,0.0045,x*MM,h/2-0.013,sh+0.0001);
+    /* top: push-in load terminals 2/4/6, front entry on the shoulder (wire goes in straight down), grey release button at the end edge */
+    d.xs.forEach((x,i)=>{const yE=h/2-d.ey*MM;hole(4.4*MM,6.2*MM,x*MM,yE,sh+0.0001,0);
+      b(4.4*MM,2.6*MM,1.2*MM,gr,x*MM,h/2-0.0016,sh+0.0006);
+      plate(tex(48,32,'#e4e5e0','#222',(c,W2)=>{c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+2),W2/2,24);}),0.007,0.0045,x*MM,h/2-0.0185,sh+0.0001);
       /* bottom: screw terminals 1/3/5 for the busbar, square entry and a screw head on the shoulder */
       endHole(-1,x*MM,18*MM,7.0*MM,6.5*MM);
       const sc=new THREE.Mesh(new THREE.CylinderGeometry(2.6*MM,2.6*MM,0.8*MM,16),mat.alu);sc.rotation.x=PI/2;sc.position.set(x*MM,-h/2+0.0075,sh+0.0004);g.add(sc);
@@ -894,6 +921,11 @@ const RAILG=new THREE.Group();RAILG.position.set(0,RAIL.y,0);RAILG.rotation.z=-P
   {const o=(WIRE.d/2+LIPW+0.6)*MM,zt=RAIL.z+LIPH*MM,zb=RAIL.z-0.004;[[RAIL.front,PRES_X-0.024],[PRES_X+0.016,RAIL.end]].forEach(([a,b])=>[-1,1].forEach(sx=>box(0.0012,b-a,zt-zb,mat.alu,sx*(o+0.0006),(a+b)/2,(zt+zb)/2,RAILG,'feeder lip')));}
   /* no presenter: the tail rests on the guide; the lips are open at the grasp window so the jaws can reach round the wire */}
 
+/* ---- regrip tube for ferrule B: a fixed tube on a post; robot B stands the ferrule in it and takes it again upright ---- */
+{const c=REGRIP.B,post=box(0.02,0.02,c.z-0.012,mat.aluDark,c.x,c.y,(c.z-0.012)/2,null,'regrip tube');box(0.06,0.05,0.006,mat.aluDark,c.x,c.y,0.003,null,'regrip tube');
+  const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.0045,0.0045,0.016,20,1,true),mat.alu);tb.rotation.x=PI/2;tb.position.set(c.x,c.y,c.z-0.008);tb.material.side=THREE.DoubleSide;scene.add(tb);
+  const rim=new THREE.Mesh(new THREE.RingGeometry(0.0024,0.0045,20),mat.alu);rim.position.set(c.x,c.y,c.z);scene.add(rim);
+  const bore=new THREE.Mesh(new THREE.CircleGeometry(0.0024,16),mat.hole);bore.position.set(c.x,c.y,c.z-0.012);scene.add(bore);}
 /* ---- wire processing machine: cuts, strips, crimps both ferrules and prints; ejects each finished wire into the guide.
    Generic design for this demo (no vendor's product): floor unit beside the table, face at MACH_X, ejector nozzle in line with the guide. ---- */
 const MACH={};
@@ -993,8 +1025,8 @@ function simulateWire(k,others){
     else if(inRail&&eA&&eA!=='free'){const grip=eA.tip.clone().addScaledVector(eA.u,-WIRE.sGrip*MM);const need=WIRE.sGrip+grip.distanceTo(front)/MM*1.02;if(need>W.lmax+3)taut=Math.max(taut,need-W.lmax);ell=clamp(Math.max(ell,need),ell,W.lmax);}
     const lf=presLift(k,t)*LIFT*MM;
     if(inRail){for(let j=0;j<n;j++){const s=S_NODE[j];if(s>ell||(!eA&&s<=ell)){railPos(s,ell,tmp);if(lf)tmp.z+=lf*clamp((s-(WL[k]-45))/20,0,1);set(j,tmp);}}}
-    if(eA&&eA!=='free'){const p0=eA.tip.clone().addScaledVector(eA.u,-FER.L*MM);set(0,p0);set(1,p0.clone().addScaledVector(eA.u,-rest));}
-    if(eB&&eB!=='free'){const p0=eB.tip.clone().addScaledVector(eB.u,-FER.L*MM);set(n-1,p0);set(n-2,p0.clone().addScaledVector(eB.u,-rest));}
+    if(eA&&eA!=='free'){const p0=eA.tip.clone().addScaledVector(eA.u,-FER.L*MM),p1=p0.clone().addScaledVector(eA.u,-rest);set(0,p0);set(1,p1);if(eA.ex)set(2,p1.clone().addScaledVector(eA.ex,rest));}
+    if(eB&&eB!=='free'){const p0=eB.tip.clone().addScaledVector(eB.u,-FER.L*MM),p1=p0.clone().addScaledVector(eB.u,-rest);set(n-1,p0);set(n-2,p1);if(eB.ex)set(n-3,p1.clone().addScaledVector(eB.ex,rest));}   // held upright: the wire bends out sideways between the jaws
     /* ring: robot A's fingers, open a little, run along the wire; it slides between the noses */
     let ring=false;const sbk=tcpAt('B',t),lay=!!(sbk.g&&sbk.g.kind==='lay');const sa=tcpAt('A',t);if(rA!=null&&t>=rA&&(rB==null||t<rB)&&sa.g&&sa.g.kind==='trace'){ring=true;const D=dirs(sa.psi,sa.tilt,sa.pitch);ca.copy(sa.p);cb.copy(D.Y);cx.copy(D.X);}
     if(!ring)ringCur=-1;const free=inv.some(x=>x>0);
@@ -1301,7 +1333,7 @@ function drawMap(){const g=mapC.getContext('2d'),W=mapC.width,H=mapC.height;g.cl
   g.fillStyle=mute;g.font='600 13px Archivo,sans-serif';g.fillText('cabinet top',W/2-34,b0-4>12?b0-4:14);}
 
 /* ================= FRAME ================= */
-function shotRef(name,kA,kB){if(name==='cell')return V(0,0,0);if(name==='cab')return V(0,0,ZPL);if(name==='railMag')return NEST.rail.clone();if(name==='hole1')return HOLE0[0].clone().setZ(ZPL);if(name==='hole2')return HOLE0[1].clone().setZ(ZPL);
+function shotRef(name,kA,kB){if(name==='cell')return V(0,0,0);if(name==='regripB')return REGRIP.B.clone();if(name==='cab')return V(0,0,ZPL);if(name==='railMag')return NEST.rail.clone();if(name==='hole1')return HOLE0[0].clone().setZ(ZPL);if(name==='hole2')return HOLE0[1].clone().setZ(ZPL);
   if(name==='outlet')return V(RAIL.front,RAIL.y,RAIL.z);if(name==='tipA')return tipA0(kA);if(name==='tipB')return tipB0(kB);if(name==='termA')return termFrame('A',kA).o;if(name==='termB')return termFrame('B',kB).o;return V(0,0,0);}
 function shotPose(c){const s=SHOTS[c.shot],o=shotRef(s.ref,c.kA||0,c.kB||0);return {p:o.clone().add(V(...s.pos).multiplyScalar(MM)),q:o.clone().add(V(...s.tgt).multiplyScalar(MM))};}
 function camAt(t){const K=comp.cams;let cur=shotPose(K[0]||{shot:'overview'});for(const k of K){if(t<k.t0)break;const tgt=shotPose(k);const a=mj(Math.min(1,(t-k.t0)/(k.t1-k.t0)));cur={p:cur.p.clone().lerp(tgt.p,a),q:cur.q.clone().lerp(tgt.q,a)};if(a<1)break;}return cur;}
@@ -1327,7 +1359,7 @@ function update(){
   ['A','B'].forEach(R=>{ROB[R].cone.visible=comp.ev.det.some(d=>d.R===R&&t>=d.t0-0.2&&t<d.t1);});
   /* green flashes: device latch clicks and seated ferrules */
   const fl=[];comp.ev.click.forEach(c=>{if(t>=c.t&&t<c.t+0.9){const p=V(0,-DEV[c.obj].h/2*MM,DEV[c.obj].fr*MM*0.5).applyMatrix4(objPose(c.obj,t));fl.push({p,a:(t-c.t)/0.9,n:V(0,0,1),s:30});}});
-  ['A','B'].forEach(R=>comp.ev.ins[R].forEach(I=>{if(I&&I.clickT!=null&&t>=I.clickT&&t<I.clickT+0.9){const C=termFrame(R,I.k);fl.push({p:C.o.clone().add(V(-Math.cos(C.yaw)*0.0003,-Math.sin(C.yaw)*0.0003,0)),a:(t-I.clickT)/0.9,n:V(Math.cos(C.yaw),Math.sin(C.yaw),0),s:8});}}));
+  ['A','B'].forEach(R=>comp.ev.ins[R].forEach(I=>{if(I&&I.clickT!=null&&t>=I.clickT&&t<I.clickT+0.9){const C=termFrame(R,I.k);fl.push({p:C.o.clone().addScaledVector(C.cu,-0.0003),a:(t-I.clickT)/0.9,n:C.cu.clone(),s:8});}}));
   flash.forEach((m,j)=>{const f=fl[j];m.visible=!!f;if(!f)return;m.position.copy(f.p);const r=(f.s*0.3+f.s*a2(f.a))*MM;m.scale.set(r,r,r);m.material.opacity=1-f.a;m.quaternion.setFromUnitVectors(V(0,0,1),f.n);});
   if(autoCam){const c=camAt(t);cam.position.copy(c.p);controls.target.copy(c.q);cam.lookAt(c.q);}
   const pick=L=>{const j=L.findIndex(p=>t<p.t1);return L[j<0?L.length-1:j];};const P=pick(comp.phases),Sb=pick(comp.sub);
@@ -1366,7 +1398,7 @@ function detOverlay(R,g2,W,H){const D=comp.ev.det.filter(d=>d.R===R&&t>=d.t0&&t<
   else if(/^end/.test(tg)){if(d.k>=NWIRE)return;const tip=tg==='endA'?tipA0(d.k):tipB0(d.k),u=tg==='endA'?V(-1,0,0):V(1,0,0);const pts=[];for(const s of [0,14,30])for(const dz of [-2,2])for(const dy of [-2,2])pts.push(tip.clone().addScaledVector(u,-s*MM).add(V(0,dy*MM,dz*MM)));
     const b=boxOf(pts);if(!b)return;g2.strokeStyle=blue;blink();g2.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);g2.globalAlpha=1;const ct=prj(tip);g2.fillStyle=blue;g2.beginPath();g2.arc(ct[0],ct[1],4,0,7);g2.fill();
     const e=EP.w[d.k].noise[tg];label(a<1?'searching…':`wire ${d.k+1}, ferrule ${R}: tip ±${Math.max(Math.abs(e[0]),Math.abs(e[1]),0.05).toFixed(2)} mm`,Math.max(8,Math.min(b[0],W-400)),Math.max(24,b[1]-6),blue);}
-  else if(/^term/.test(tg)){const D2=R==='A'?DA:DB;for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),c=Math.cos(C.yaw),s=Math.sin(C.yaw),yv=V(-s,c,0);const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).add(V(0,0,q*MM))));
+  else if(/^term/.test(tg)){const D2=R==='A'?DA:DB;for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),yv=C.cy;const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).addScaledVector(C.cz,q*MM)));
       if(!cs.every(p=>p[2]))continue;const tgt=kk===d.k;g2.strokeStyle=tgt?green:blue;g2.lineWidth=tgt?3:1.5;g2.globalAlpha=a<1&&!tgt?0.3+0.7*a:1;g2.beginPath();cs.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.closePath();g2.stroke();g2.globalAlpha=1;}
     const hd=comp.hand[R][d.k]||[0,0],e=EP.w[Math.min(d.k,NWIRE-1)].noise['term'+R];
     if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='con'?`${2*d.k+1}/L${d.k+1}`:2*d.k+2}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
