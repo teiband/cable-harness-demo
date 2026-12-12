@@ -91,6 +91,7 @@ textarea{width:100%;min-height:380px;font:12.5px/1.45 ui-monospace,Menlo,Consola
 .note{font-size:13px;color:var(--mute)}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.steps,.design{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.view{height:62vh;min-height:320px}.tl{grid-template-columns:auto auto}.bar{grid-column:1/-1}.bar div small{display:none}.bar div{font-size:11px;padding:4px 3px}.prog th,.prog td{padding:5px 4px;font-size:13px}.hide-s{display:none}}
+.ld-ov{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 84%,transparent);transition:opacity .5s}.ld-ov.hide{opacity:0;pointer-events:none}.ld-card{text-align:center;padding:0 20px}.ld-pc{font-size:64px;font-weight:800;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}.ld-bar{width:min(340px,70vw);height:6px;background:var(--hair);margin:14px auto 10px}.ld-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .25s}.ld-t{color:var(--mute);font-size:14px;line-height:1.5}.ld-t b{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -102,7 +103,7 @@ textarea{width:100%;min-height:380px;font:12.5px/1.45 ui-monospace,Menlo,Consola
 
 <div class="main">
   <div>
-    <div class="view" id="view">
+    <div class="view" id="view"><div class="ld-ov" id="ldOv"><div class="ld-card"><div class="ld-t" id="ldT">Loading the <b>3D scene</b></div><div class="ld-pc" id="ldPc">0 %</div><div class="ld-bar"><i id="ldBar"></i></div><div class="ld-t">Robot models, about 9 MB, loaded once.<br>The episode starts right after.</div></div></div>
       <canvas id="c" aria-label="3D view of the robot cell"></canvas>
       <div class="phase"><span class="num" id="phNum">1 / 6</span><b id="phName">Look</b><span id="stName">Loading the scene</span><span id="ldMsg">Loading the UR5 and 2F-140 models…</span></div>
       <div id="tags"></div>
@@ -183,6 +184,20 @@ textarea{width:100%;min-height:380px;font:12.5px/1.45 ui-monospace,Menlo,Consola
 window.__stage="loading the 3D library";
 window.__report=function(where,e){var el=document.getElementById("err");if(!el)return;var m=(e&&(e.message||e))+"";if(el.dataset.n>3)return;el.dataset.n=(+el.dataset.n||0)+1;el.hidden=false;el.textContent+=(el.textContent?" | ":"")+"Error while "+where+": "+m;try{console.error(e)}catch(_){}};
 window.addEventListener("error",function(ev){window.__report(window.__stage,ev.error||ev.message);});
+</script>
+<script>
+/* loading progress: counts the bytes of the 3D library and the robot models as they arrive */
+(function(){var SZ={"ur/base.dae.xml":161072,"ur/wrist3.dae.xml":127695,"ur/shoulder.dae.xml":1011530,"ur/wrist1.dae.xml":952454,"ur/forearm.dae.xml":1473169,"ur/upperarm.dae.xml":2008753,"ur/wrist2.dae.xml":951267,"rq/robotiq_arg2f_coupling.stl.b64.txt":214248,"rq/robotiq_arg2f_base_link.stl.b64.txt":1406648,"rq/robotiq_arg2f_140_inner_knuckle.stl.b64.txt":57980,"rq/robotiq_arg2f_140_outer_finger.stl.b64.txt":101448,"rq/robotiq_arg2f_140_outer_knuckle.stl.b64.txt":104512,"rq/robotiq_arg2f_140_inner_finger.stl.b64.txt":45312},LIB=722685,got={},tot=LIB,libOK=false,t0=Date.now();for(var k in SZ)tot+=SZ[k];
+  function key(u){u=String(u&&u.url||u).split('?')[0];for(var k in SZ)if(u.slice(-k.length)===k)return k;return null;}
+  var _f=window.fetch;if(_f&&window.ReadableStream)window.fetch=function(u){return _f.apply(this,arguments).then(function(r){var k=key(u);if(!k||!r.ok||!r.body)return r;var n=0,rd=r.body.getReader();
+    var st=new ReadableStream({pull:function(c){return rd.read().then(function(x){if(x.done){got[k]=SZ[k];c.close();return;}n+=x.value.length;got[k]=Math.min(n,SZ[k]);c.enqueue(x.value);});}});
+    return new Response(st,{status:r.status,statusText:r.statusText,headers:r.headers});});};
+  var _o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var k=key(u);if(k){this.addEventListener('progress',function(e){got[k]=Math.min(e.loaded,SZ[k]);});this.addEventListener('loadend',function(){got[k]=SZ[k];});}return _o.apply(this,arguments);};
+  var ov=document.getElementById('ldOv'),pc=document.getElementById('ldPc'),bar=document.getElementById('ldBar'),tx=document.getElementById('ldT'),err=document.getElementById('err');
+  var iv=setInterval(function(){if(!libOK&&window.THREE&&THREE.OrbitControls)libOK=true;var s=libOK?LIB:0;for(var k in got)s+=got[k];
+    var dl=s/tot,ready=window.__modelsReady||(err&&!err.hidden&&err.textContent)||Date.now()-t0>180000,p=ready?100:Math.min(99,Math.floor(100*dl));
+    pc.textContent=p+' %';bar.style.width=p+'%';tx.innerHTML=dl<0.999?'Loading the <b>3D scene</b>':'Building the scene';
+    if(ready){clearInterval(iv);setTimeout(function(){ov.classList.add('hide');},250);}},150);})();
 </script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
