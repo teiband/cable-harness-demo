@@ -251,37 +251,37 @@ function railGroup(){const S=[],add=o=>S.push(Object.assign({group:"DIN rail"},o
   add({rob:"B", phase:"Screw the rail", name:"Lift the bit", act:"rel", p:[0,0,60], dur:0.6});
   return S;}
 function devGroup(){const S=[],add=o=>S.push(Object.assign({group:"Devices"},o));
-  add({rob:"A", phase:"Pick the devices", name:"Wrist camera over the breaker nest", act:"move", ref:"mcbPick", p:[-30,0,110], dur:1.8, cam:"devices"});
+  add({rob:"A", phase:"Pick the devices", name:"Wrist camera over the contactor nest", act:"move", ref:"conPick", p:[-30,0,110], dur:1.8, cam:"devices"});
   add({rob:"B", phase:"Pick the devices", name:"Screwdriver back over its holder", act:"move", ref:"driverPick", p:[0,0,130], dur:2.2});
-  add({rob:"A", phase:"Pick the devices", name:"Locate the circuit breaker", act:"detect", target:"mcbPick", dur:1.2});
-  add({rob:"A", phase:"Pick the devices", name:"Open fingers to 70 mm", act:"grip", width:70, dur:0.4});
-  add({rob:"A", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"mcbPick", p:[0,0,40], dur:0.9});
-  add({rob:"A", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"mcbPick", p:[0,0,0], dur:0.8});
-  add({rob:"A", phase:"Pick the devices", name:"Close on the breaker sides", act:"grip", width:54, obj:"mcb", dur:0.5});
-  add({rob:"A", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"mcbPick", p:[0,0,60], dur:0.8});
+  add({rob:"A", phase:"Pick the devices", name:"Locate the contactor", act:"detect", target:"conPick", dur:1.2});
+  add({rob:"A", phase:"Pick the devices", name:"Open fingers to 62 mm", act:"grip", width:62, dur:0.4});
+  add({rob:"A", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"conPick", p:[0,0,40], dur:0.9});
+  add({rob:"A", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"conPick", p:[0,0,0], dur:0.8});
+  add({rob:"A", phase:"Pick the devices", name:"Close on the contactor sides", act:"grip", width:45, obj:"con", dur:0.5});
+  add({rob:"A", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"conPick", p:[0,0,60], dur:0.8});
   add({rob:"B", phase:"Pick the devices", name:"Lower the screwdriver into the holder", act:"move", ref:"driverPick", p:[0,0,0], dur:1.2});
   add({rob:"B", phase:"Pick the devices", name:"Let go of the screwdriver", act:"grip", width:30, obj:"driver", dur:0.4});
   add({rob:"B", phase:"Pick the devices", name:"Lift off", act:"rel", p:[0,0,60], dur:0.6});
   add({rob:"B", phase:"Pick the devices", name:"Swing round in front of the base", act:"home", dur:1.4});
-  add({rob:"B", phase:"Pick the devices", name:"Wrist camera over the contactor nest", act:"move", ref:"conPick", p:[-30,0,110], dur:1.4});
-  add({rob:"B", phase:"Pick the devices", name:"Locate the contactor", act:"detect", target:"conPick", dur:1.2});
-  add({rob:"B", phase:"Pick the devices", name:"Open fingers to 62 mm", act:"grip", width:62, dur:0.4});
-  add({rob:"B", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"conPick", p:[0,0,40], dur:0.9});
-  add({rob:"B", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"conPick", p:[0,0,0], dur:0.8});
-  add({rob:"B", phase:"Pick the devices", name:"Close on the contactor sides", act:"grip", width:45, obj:"con", dur:0.5});
-  add({rob:"B", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"conPick", p:[0,0,60], dur:0.8});
-  add({rob:"A", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0,0,40], pitch:12, dur:2.4, cam:"snap"});
-  add({rob:"A", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"mcbSeat", dur:1.0});
-  add({rob:"A", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
-  add({rob:"A", id:"mcbOn", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"mcb", ref:"mcbSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
-  add({rob:"A", phase:"Snap onto the rail", name:"Let go of the breaker", act:"grip", width:70, obj:"mcb", dur:0.4});
+  add({rob:"B", phase:"Pick the devices", name:"Wrist camera over the breaker nest", act:"move", ref:"mcbPick", p:[-30,0,110], dur:1.4});
+  add({rob:"B", phase:"Pick the devices", name:"Locate the circuit breaker", act:"detect", target:"mcbPick", dur:1.2});
+  add({rob:"B", phase:"Pick the devices", name:"Open fingers to 70 mm", act:"grip", width:70, dur:0.4});
+  add({rob:"B", phase:"Pick the devices", name:"Pre-grasp 40 mm above", act:"move", ref:"mcbPick", p:[0,0,40], dur:0.9});
+  add({rob:"B", phase:"Pick the devices", name:"Descend beside the front", act:"move", ref:"mcbPick", p:[0,0,0], dur:0.8});
+  add({rob:"B", phase:"Pick the devices", name:"Close on the breaker sides", act:"grip", width:52.5, obj:"mcb", dur:0.5});
+  add({rob:"B", phase:"Pick the devices", name:"Lift out of the nest", act:"move", ref:"mcbPick", p:[0,0,60], dur:0.8});
+  add({rob:"A", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0,0,40], pitch:12, dur:2.4, cam:"snap"});
+  add({rob:"A", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"conSeat", dur:1.0});
+  add({rob:"A", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
+  add({rob:"A", id:"aDevOn", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"con", ref:"conSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
+  add({rob:"A", phase:"Snap onto the rail", name:"Let go of the contactor", act:"grip", width:62, obj:"con", dur:0.4});
   add({rob:"A", phase:"Snap onto the rail", name:"Lift off", act:"rel", p:[0,0,80], dur:0.7});
   add({rob:"A", phase:"Snap onto the rail", name:"Back to home", act:"home", dur:1.6});
-  add({rob:"B", wait:"mcbOn", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0,0,40], pitch:12, dur:2.4});
-  add({rob:"B", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"conSeat", dur:1.0});
-  add({rob:"B", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"con", ref:"conSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
-  add({rob:"B", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"con", ref:"conSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
-  add({rob:"B", phase:"Snap onto the rail", name:"Let go of the contactor", act:"grip", width:62, obj:"con", dur:0.4});
+  add({rob:"B", wait:"aDevOn", phase:"Snap onto the rail", name:"Over the rail, tipped 12° to hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0,0,40], pitch:12, dur:2.4});
+  add({rob:"B", phase:"Snap onto the rail", name:"Locate the rail lips", act:"detect", target:"mcbSeat", dur:1.0});
+  add({rob:"B", phase:"Snap onto the rail", name:"Hook the top lip", act:"move", what:"mcb", ref:"mcbSeat", p:[0.4,0,4.1], pitch:12, dur:1.0});
+  add({rob:"B", phase:"Snap onto the rail", name:"Tip down until the latch clicks", act:"snap", what:"mcb", ref:"mcbSeat", p:[0,0,0], pitch:0, N:30, dur:1.2});
+  add({rob:"B", phase:"Snap onto the rail", name:"Let go of the breaker", act:"grip", width:70, obj:"mcb", dur:0.4});
   add({rob:"B", phase:"Snap onto the rail", name:"Lift off", act:"rel", p:[0,0,80], dur:0.7});
   return S;}
 function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Object.assign({group:grp},o)),w=PH[k];
@@ -304,8 +304,8 @@ function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Obj
   add({rob:"B", id:`tailB${k}`, phase:"Pick the wire", name:"Lift the tail out of the guide", act:"move", ref:"endB", p:[0,0,60], dur:0.9});
   add({rob:"B", id:`highB${k}`, phase:"Pick the wire", name:"Lift the tail high, so the wire hangs clear of the cabinet", act:"move", ref:"endB", p:[0,-40,330], dur:1.4});
   add({rob:"B", id:`holdB${k}`, phase:"Insert ferrule A", name:"Carry the end over the cabinet to the front right", act:"move", ref:"holdB", p:[0,0,0], dur:2.4, cam:"both"});
-  add({rob:"A", wait:`highB${k}`, phase:"Insert ferrule A", name:"Carry ferrule A high over the breaker", act:"move", what:"tip", ref:"termA", p:[-70,0,250], dur:2.4});
-  add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before breaker terminal ${2*k+2}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
+  add({rob:"A", wait:`highB${k}`, phase:"Insert ferrule A", name:"Carry ferrule A high over the contactor", act:"move", what:"tip", ref:"termA", p:[-70,0,250], dur:2.4});
+  add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before contactor terminal ${2*k+2}/T${k+1}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
   add({rob:"A", phase:"Insert ferrule A", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termA", dur:1.2, cam:"insA"});
   add({rob:"A", phase:"Insert ferrule A", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termA", p:[-3,0,0], dur:1.1});
   add({rob:"A", phase:"Insert ferrule A", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
@@ -324,7 +324,7 @@ function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Obj
   add({rob:"A", phase:"Lay the wire", name:"Back to home", act:"home", dur:1.8});
   add({rob:"B", wait:`aOut${k}`, phase:"Lay the wire", name:"Lower the end over the corner: the wire drops into the right duct", act:"lead", lay:true, ref:"C2", from:"V1", slack:15, dur:1.3});
   add({rob:"B", phase:"Lay the wire", name:"Carry the end along the upper duct to the contactor, the wire drops in", act:"lead", lay:true, ref:"D2", from:"C2", slack:15, dur:1.8});
-  add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 25 mm before contactor terminal ${2*k+1}`, act:"move", what:"tip", ref:"termB", p:[-25,0,30], dur:2.2, cam:"insB"});
+  add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 25 mm before breaker push-in terminal ${2*k+2}`, act:"move", what:"tip", ref:"termB", p:[-25,0,30], dur:2.2, cam:"insB"});
   add({rob:"B", phase:"Insert ferrule B", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termB", dur:1.2});
   add({rob:"B", phase:"Insert ferrule B", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termB", p:[-3,0,0], dur:1.1});
   add({rob:"B", phase:"Insert ferrule B", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
@@ -337,7 +337,7 @@ const DEFAULT = {
   steps: [].concat(railGroup(),devGroup(),...[...Array(NWIRE)].map((_,k)=>wireGroup(k)),[
     {group:"Done", rob:"A", sync:true, phase:"Done", name:"Back to home", act:"home", dur:2.0, cam:"done"},
     {group:"Done", rob:"B", phase:"Done", name:"Back to home", act:"home", dur:2.0},
-    {group:"Done", rob:"B", phase:"Done", name:"Three phases wired, breaker to contactor", act:"hold", dur:2.0}])
+    {group:"Done", rob:"B", phase:"Done", name:"Three phases wired, contactor to breaker", act:"hold", dur:2.0}])
 };
 /* spiral search at the push-in funnel */
 const SEARCH={capture:0.5, pitch:0.2, rps:2.5, rmax:1.5, wiggle:1.0, hz:4, approach:0.35, settle:0.2, touchN:2.0};
@@ -345,13 +345,13 @@ const PHASE_TEXT = {
   "Pick the DIN rail":"Robot A looks into the rail nest with its RealSense D405, locates the 35 mm DIN rail (it lies a little shifted and turned in every episode) and grips it by its two lips. At the same time robot B takes the electric screwdriver out of its holder: the jaws close on a gripping block on top of the tool.",
   "Set the rail":"Robot A carries the rail over the cabinet wall. Its camera finds the two tapped M5 holes in the mounting plate, and A sets the rail down so that a slot lies over each hole, then holds it with 10 N. Robot B picks screw 1 from the presenter with the magnetic bit.",
   "Screw the rail":"Robot B drives screw 1 through the right slot: it touches the hole, runs the screw down ten turns and stops when the torque reaches 2.0 Nm. With one screw in, the rail can no longer move, so robot A lets go and clears the way. B fetches screw 2 and drives it through the left slot.",
-  "Pick the devices":"Both robots fetch a device from the nests in front of the cabinet: robot A a 3-pole circuit breaker, robot B a 3-pole contactor. Each camera locates its device, and the fingers close on its sides. Robot B first puts the screwdriver back.",
-  "Snap onto the rail":"Each device goes onto the rail the way an electrician does it: tipped 12° so the hook on its back catches the top lip of the rail, then tipped down until the spring latch snaps behind the bottom lip, at about 30 N. Robot A goes first; robot B follows to the right of the breaker.",
+  "Pick the devices":"Both robots fetch a device from the nests in front of the cabinet: robot A a 3-pole contactor (3RT2015-2 type, size S00, spring-loaded terminals), robot B a 3-pole circuit breaker (SX203-C16 type, push-in terminals). Each camera locates its device, and the fingers close on its sides. Robot B first puts the screwdriver back.",
+  "Snap onto the rail":"Each device goes onto the rail the way an electrician does it: tipped 12° so the hook on its back catches the top lip of the rail, then tipped down until the spring latch snaps behind the bottom lip, at about 30 N. Robot A goes first with the contactor; robot B snaps the breaker on to its right.",
   "Pick the wire":"The wire processing machine beside the table cuts the next wire from the list, strips both ends, crimps a ferrule on each and prints the marker, then ejects it into the handover guide. It starts on the next wire as soon as robot B has lifted the tail out, so it is ready long before the robots come back. Robot A locates ferrule A, grips the wire right behind the collar and pulls it out to the left. Robot A stops when ferrule B reaches the grasp window, where the lips of the guide are open; robot B locates it and grips it the same way. The guide has no moving parts.",
-  "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a bottom terminal of the breaker, measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the push-in terminal. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
+  "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a bottom terminal of the contactor (2/T1, 4/T2 or 6/T3), measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the spring-loaded terminal; with a ferrule it goes in without opening the spring with a tool. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
   "Lay the wire":"Now the wire goes through the ducts: down into the lower duct, right to the corner, up the right duct and into the upper duct. Robot A opens its fingers to 4 mm and runs back along the wire, so the wire slides through the slot between the jaws and is drawn down into the duct as the hand passes. Robot B keeps the free end ahead of A, with the length still to be laid running straight up to its hand, so nothing sags over a duct wall. In the right duct A leans its hand away from the cabinet wall. When A has left, B lowers the end over the upper right corner and carries it along the upper duct, and the last stretch drops in.",
-  "Insert ferrule B":"Robot B brings ferrule B out of the upper duct between two fingers to a top terminal of the contactor, measures terminal and ferrule and pushes it in the same way. Then both robots go back for the next wire.",
-  "Done":"The breaker outputs 2, 4 and 6 are wired to the contactor inputs 1, 3 and 5: brown, black and grey, each through the lower, right and upper ducts. The rail is screwed down at both ends and both devices sit on the rail."
+  "Insert ferrule B":"Robot B brings ferrule B out of the upper duct between two fingers to a push-in terminal on top of the breaker (2, 4 or 6), measures terminal and ferrule and pushes it in the same way. Then both robots go back for the next wire.",
+  "Done":"The contactor terminals 2/T1, 4/T2 and 6/T3 are wired to the breaker push-in terminals 2, 4 and 6: brown, black and grey, each through the lower, right and upper ducts. The breaker's bottom screw terminals stay free for the busbar. The rail is screwed down at both ends and both devices sit on the rail."
 };
 /* camera shots: mm in the frame of a named feature (world axes, origin at the feature) */
 const SHOTS = {
@@ -390,9 +390,12 @@ const RAILD={L:0.31,w:0.035,h:0.0075,web:0.025,t:0.001};
 const HOLE0=[V(0.135,0,0),V(-0.135,0,0)];          // tapped M5 holes under the rail ends (screw 1 right, screw 2 left)
 const LIP=7.5;                                      // device back (rail lip top) above the plate, mm
 /* devices: origin at the rail centreline on the lip plane; x along the rail, y to the cabinet top, z out of the plate (mm) */
-const DEV={mcb:{w:54,h:90,sh:40,fr:68,frH:44,x:-0.060,grip:55,side:-1,xs:[-18,0,18],label:'C16'},
-           con:{w:45,h:90,sh:40,fr:76,frH:50,x:0.075,grip:62,side:1,xs:[-13,0,13],label:'AC-3'}};
-const TERM={z:32,face:45};                          // push-in entries: 32 mm above the lip plane, on the end face 45 mm from the centre
+/* ABB SX203-C16 (SX200 FlexLine, 3 modules): 52.5 W x 88 H x 69 D, front 45 mm (DIN 43880); push-in load terminals 2/4/6 on top,
+   screw terminals 1/3/5 at the bottom for the busbar. Siemens SIRIUS 3RT2015-2 (size S00, spring-loaded): 45 W x 70 H x 73 D,
+   main terminals 2/T1-6/T3 at the bottom, 1/L1-5/L3 at the top. Dimensions from the datasheets; the shape is drawn from product photos. */
+const DEV={mcb:{w:52.5,h:88,sh:44,fr:69,frH:45,x:0.075,grip:56,side:1,xs:[-17.5,0,17.5],tz:30,open:70,close:52.5},
+           con:{w:45,h:70,sh:50,fr:73,frH:48,x:-0.060,grip:62,side:-1,xs:[-11.5,0,11.5],tz:38,open:62,close:45}};
+const DA='con', DB='mcb';                           // robot A wires the contactor (left), robot B the breaker (right)
 const FER={L:14,pin:8,pinD:1.7,colD:3.8};
 const WIRE={d:3.0,seg:6,sGrip:17.6};                // sGrip: grip centre to ferrule tip (collar 14 mm, 0.6 mm gap, half a 6 mm nose)
 const WIRE_COL=[0x6b3a1e,0x1e1e20,0x8b8e93], WIRE_CSS=['#6b3a1e','#1e1e20','#8b8e93'], WIRE_NAME=['brown','black','grey'];
@@ -409,15 +412,15 @@ const MACH_CLIP=new THREE.Plane(new THREE.Vector3(-1,0,0),MACH_X);   // wire ins
 const PULLDIR=V(-0.20,-0.07,0.27).normalize();   // robot A pulls the wire out up and to the left, just until the tail reaches the presenter
 const DRIVE_X=RAIL.front+0.56, PRES_X=RAIL.front+TAIL*MM-0.011;
 /* nests and tools */
-const NEST={rail:V(-0.20,-0.33,0.04), mcb:V(-0.50,-0.30,0.03), con:V(0.50,-0.30,0.03), driver:V(0.30,0.21,0.235), screw:V(0.22,-0.33,0.07)};
+const NEST={rail:V(-0.20,-0.33,0.04), con:V(-0.50,-0.30,0.03), mcb:V(0.50,-0.30,0.03), driver:V(0.30,0.21,0.235), screw:V(0.22,-0.33,0.07)};
 const BITLEN=0.205;                                 // grip centre to bit tip along the tool axis
 const SCREW={len:8, head:3.5, headD:9.5};
 const HOLDB=V(0.22,-0.14,0.42);
 
 /* ================= ROUTE OF EACH WIRE (cabinet = world, no yaw) ================= */
-const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, ZE=ZPL+(LIP+TERM.z)*MM;
-function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*TERM.face*MM,ZE);}
-function routeNom(k){const a=termNom('mcb',k),b=termNom('con',k);
+const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, DZ=D=>ZPL+(LIP+DEV[D].tz)*MM;
+function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*d.h/2*MM,DZ(D));}
+function routeNom(k){const a=termNom(DA,k),b=termNom(DB,k);
   return {T1:a,D1:V(a.x,-0.10,ZMID),L1:V(0.05,-0.10,ZMID),C1:V(0.175,-0.10,ZMID),V1:V(0.175,0,ZMID),C2:V(0.175,0.10,ZMID),D2:V(b.x,0.10,ZMID),T2:b};}
 const RKEYS=['T1','D1','L1','C1','V1','C2','D2','T2'];
 const ROUTE=[...Array(NWIRE)].map((_,k)=>{const R=routeNom(k),s={T1:0};let acc=0;for(let i=1;i<RKEYS.length;i++){acc+=R[RKEYS[i]].distanceTo(R[RKEYS[i-1]]);s[RKEYS[i]]=acc;}return {P:R,s};});
@@ -461,7 +464,7 @@ function objInit(name,est){const o=EP.obj[name];
 /* rail seat: the two tapped holes as they are (true) or as the camera measured them */
 function holePos(j,est){const h=EP.holes[j],n=est?EP.noise.railSeat:[0,0,0];return HOLE0[j].clone().add(V((h[0]+n[0])*MM,(h[1]+n[1])*MM,ZPL));}
 /* devices: terminal entry of wire k in the device frame */
-const termLocal=(D,k)=>V(DEV[D].xs[k]*MM,DEV[D].side*TERM.face*MM,TERM.z*MM);
+const termLocal=(D,k)=>V(DEV[D].xs[k]*MM,DEV[D].side*DEV[D].h/2*MM,DEV[D].tz*MM);
 
 /* ================= COMPILER: steps -> timed segments for both robots ================= */
 function compile(P){
@@ -493,10 +496,10 @@ function compile(P){
     if(name==='pull'){const k=Math.min(st.A.k,NWIRE-1),dist=(EP.w[k].lmax-WIRE.sGrip)/1.02+1;return {o:V(RAIL.front,RAIL.y,RAIL.z).addScaledVector(PULLDIR,dist*MM),yaw:PI};}
     if(name==='endA'){const k=st.A.k;if(k>=NWIRE)return null;const seen=S.seen['endA'+k],n=EP.w[k].noise.endA;const tip=seen?tipA0(k).add(V(-n[0]*MM,n[1]*MM,0)):V(RAIL.front-L0*MM,RAIL.y,RAIL.z);return {o:tip.add(V((WIRE.sGrip+MARGIN)*MM,0,0)),yaw:PI};}
     if(name==='endB'){const k=st.B.k;if(k>=NWIRE)return null;const seen=S.seen['endB'+k],n=EP.w[k].noise.endB;const tip=seen?tipB0(k).add(V(n[0]*MM,n[1]*MM,0)):V(RAIL.front+TAIL*MM,RAIL.y,RAIL.z+LIFT*MM);return {o:tip.add(V(-(WIRE.sGrip+MARGIN)*MM,0,0)),yaw:0};}
-    if(name==='termA'||name==='termB'){const R2=name.slice(-1),k=Math.min(st[R2].k,NWIRE-1),D=R2==='A'?'mcb':'con';if(!OS[D].placed)return null;return termW(D,k,!!st[R2].seen[name+k],R2);}
+    if(name==='termA'||name==='termB'){const R2=name.slice(-1),k=Math.min(st[R2].k,NWIRE-1),D=R2==='A'?DA:DB;if(!OS[D].placed)return null;return termW(D,k,!!st[R2].seen[name+k],R2);}
     if(RYAW[name]!=null){const k=Math.min(st.B.k,NWIRE-1),Rt=ROUTE[k].P;let o=Rt[name].clone();
-      if(name==='T1'&&OS.mcb.placed)return {o:termW('mcb',k,false).o,yaw:0,k};if(name==='T2'&&OS.con.placed)return {o:termW('con',k,false).o,yaw:0,k};
-      if(name==='D1'&&OS.mcb.placed)o.x=termW('mcb',k,false).o.x;if(name==='D2'&&OS.con.placed)o.x=termW('con',k,false).o.x;o.z=ZDT;return {o,yaw:RYAW[name],k};}
+      if(name==='T1'&&OS[DA].placed)return {o:termW(DA,k,false).o,yaw:0,k};if(name==='T2'&&OS[DB].placed)return {o:termW(DB,k,false).o,yaw:0,k};
+      if(name==='D1'&&OS[DA].placed)o.x=termW(DA,k,false).o.x;if(name==='D2'&&OS[DB].placed)o.x=termW(DB,k,false).o.x;o.z=ZDT;return {o,yaw:RYAW[name],k};}
     return null;};
   const tipOf=(p,psi,S)=>p.clone().addScaledVector(uOf(psi),(WIRE.sGrip+S.delta)*MM).add(handV(psi,S.hand));
   let feedN=0,makeN=0;
@@ -584,7 +587,7 @@ function compile(P){
       ev.det.push({R,k,target:tg,t0,t1:t0+dur,i});}
     else if(s.act==='insert'){
       if(S.held!=='wire')errs.push(`step ${i+1}: robot ${R} holds no ferrule to insert`);
-      else{const k=S.k,C=termW(R==='A'?'mcb':'con',k,false),u=uOf(psi0),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
+      else{const k=S.k,C=termW(R==='A'?DA:DB,k,false),u=uOf(psi0),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
         const rel=tipOf(from,psi0,S).sub(C.o);
         const d0=rel.dot(cu)/MM,e=[rel.dot(cy)/MM,rel.z/MM],lat=Math.hypot(e[0],e[1]),ang=Math.acos(clamp(u.dot(cu),-1,1))/DEG;
         const srch=s.search==='spiral',cap=srch?SEARCH.capture:0.8,L=WIRE.sGrip+S.delta;
@@ -663,7 +666,7 @@ function wireOf(R,t){const a=comp.ev.attach[R];let k=0;for(let j=0;j<a.length;j+
 function heldPose(R,k,t){const st=tcpAt(R,t),u=uOf(st.psi);const tip=st.p.clone().addScaledVector(u,(WIRE.sGrip+comp.delta[R][k])*MM).add(handV(st.psi,comp.hand[R][k]));return {tip,u};}
 function endPose(R,k,t){const ev=comp.ev,a=ev.attach[R][k],r=ev.release[R][k];if(a==null||t<a)return null;
   if(r==null||t<r)return heldPose(R,k,t);if(ev.latched[R][k])return heldPose(R,k,r);return 'free';}
-const termFrame=(R,k)=>comp.termW(R==='A'?'mcb':'con',k,false);
+const termFrame=(R,k)=>comp.termW(R==='A'?DA:DB,k,false);
 function depthAt(R,t,k){if(k==null)k=wireOf(R,t);const e=endPose(R,k,t);if(!e||e==='free')return null;
   const C=termFrame(R,k),cu=V(Math.cos(C.yaw),Math.sin(C.yaw),0),cy=V(-Math.sin(C.yaw),Math.cos(C.yaw),0);
   const r=e.tip.clone().sub(C.o);return {k,d:r.dot(cu)/MM,ey:r.dot(cy)/MM,ez:r.z/MM,lat:Math.hypot(r.dot(cy),r.z)/MM};}
@@ -804,30 +807,53 @@ function buildRail(){const g=new THREE.Group();const L=RAILD.L,sh=new THREE.Shap
   /* collision proxy */
   const pr=box(L,0.035,0.0075,mat.rail,0,0,0.00375,g,'DIN rail');pr.visible=false;
   return g;}
-/* push-in device: origin on the rail centreline in the lip plane, x along the rail, y to the cabinet top, z out */
-function buildDevice(D){const d=DEV[D],g=new THREE.Group(),w=d.w*MM,h=d.h*MM,sh=d.sh*MM,body=D==='mcb'?mat.dev:mat.devDark,acc=D==='mcb'?mat.devDark:mat.dev;
+/* devices: origin on the rail centreline in the lip plane, x along the rail, y to the cabinet top, z out.
+   Shapes follow the datasheet dimension drawings and product photos of the two named devices; no logos. */
+function buildDevice(D){const d=DEV[D],g=new THREE.Group(),w=d.w*MM,h=d.h*MM,sh=d.sh*MM,fr=d.fr*MM,frH=d.frH*MM;
   const b=(sx,sy,sz,m,x,y,z,nm)=>{const me=box(sx,sy,sz,m,x,y,z,g);if(nm)me.name=nm;return me;};
-  b(w,h,sh,body,0,0,sh/2,'device');
-  b(w,d.frH*MM,(d.fr-d.sh)*MM,body,0,0,sh+(d.fr-d.sh)*MM/2,'device front');
-  /* rail clip at the back: hook (top) and spring latch slider (bottom) */
+  const hole=(sx,sy,x,y,z,ry)=>{const fe=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),mat.hole);fe.position.set(x,y,z);fe.rotation.set(ry,0,0);g.add(fe);return fe;};
+  const tex=(W,H,bg,fg,draw)=>canvasTex(W,H,(c,w2,h2)=>{c.fillStyle=bg;c.fillRect(0,0,w2,h2);c.fillStyle=fg;draw(c,w2,h2);});
+  const plate=(t,pw,ph,x,y,z)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),M(0xffffff,{map:t}));q.position.set(x,y,z);g.add(q);return q;};
+  const endHole=(sd,x,z,sx,sz)=>hole(sx,sz,x,sd*(h/2+0.00005),z,sd*-PI/2);
+  if(D==='mcb'){/* ABB SX203-C16 type: 3 modules 52.5 mm, 88 mm high, 69 mm deep, 45 mm front */
+    const body=M(0xe4e5e0,{roughness:.6}),dk=M(0x2b2d30,{roughness:.5}),gr=M(0x9ea3a8,{roughness:.5});
+    b(w,h,sh,body,0,0,sh/2,'device');
+    b(w,frH,fr-sh,body,0,0,sh+(fr-sh)/2,'device front');
+    b(w,0.010,0.006,body,0,frH/2+0.005,sh+0.003);b(w,0.010,0.006,body,0,-frH/2-0.005,sh+0.003);     // shoulder fillets
+    [-1,1].forEach(s=>b(0.0006,frH,0.0004,dk,s*8.75*MM,0,fr+0.0002));                                  // module joints on the front
+    /* toggle: three handles tied by a bar, in the ON position */
+    d.xs.forEach(x=>{b(0.009,0.008,0.004,dk,x*MM,0.004,fr+0.002);b(0.008,0.004,0.010,dk,x*MM,0.007,fr+0.007);});
+    b(0.044,0.003,0.003,dk,0,0.007,fr+0.0095,'toggle');
+    b(0.006,0.004,0.0005,M(0x9a0f1f),17.5*MM,-0.009,fr+0.00025);                                       // contact position window
+    plate(tex(256,80,'#e4e5e0','#222',(c)=>{c.font='800 46px Arial';c.fillText('C16',12,58);c.font='600 20px Arial';c.fillText('400 V~',130,34);c.fillText('3P  6 kA',130,64);}),w*0.86,0.0135,0,-0.0155,fr+0.0005);
+    /* top: push-in load terminals 2/4/6, wire entry + grey release button */
+    d.xs.forEach((x,i)=>{endHole(1,x*MM,d.tz*MM,4.4*MM,4.4*MM);endHole(1,x*MM,(d.tz+8)*MM,4.0*MM,2.2*MM);
+      b(5.0*MM,6*MM,1.4*MM,gr,x*MM,h/2-0.004,sh+0.0007);
+      plate(tex(48,32,'#e4e5e0','#222',(c,W2)=>{c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+2),W2/2,24);}),0.007,0.0045,x*MM,h/2-0.013,sh+0.0001);
+      /* bottom: screw terminals 1/3/5 for the busbar, square entry and a screw head on the shoulder */
+      endHole(-1,x*MM,18*MM,7.0*MM,6.5*MM);
+      const sc=new THREE.Mesh(new THREE.CylinderGeometry(2.6*MM,2.6*MM,0.8*MM,16),mat.alu);sc.rotation.x=PI/2;sc.position.set(x*MM,-h/2+0.0075,sh+0.0004);g.add(sc);
+      b(4.2*MM,0.5*MM,0.3*MM,dk,x*MM,-h/2+0.0075,sh+0.0009);
+      plate(tex(48,32,'#e4e5e0','#222',(c,W2)=>{c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+1),W2/2,24);}),0.007,0.0045,x*MM,-h/2+0.016,sh+0.0001);});
+  }else{/* Siemens SIRIUS 3RT2015-2 type: size S00, 45 mm wide, 70 mm high, 73 mm deep, spring-loaded terminals */
+    const body=M(0x62676d,{roughness:.6}),lt=M(0xb9bec3,{roughness:.55}),dk=M(0x24272a,{roughness:.6});
+    b(w,h,sh,body,0,0,sh/2,'device');
+    b(w,frH,fr-sh,body,0,0,sh+(fr-sh)/2,'device front');
+    b(w*0.9,0.020,0.0012,lt,0,0.004,fr+0.0006);                                                         // label carrier
+    b(0.008,0.010,0.0012,dk,0,-0.014,fr+0.0006);b(0.004,0.004,0.0008,M(0xd9d9d9),0,-0.0125,fr+0.0014);    // switching position indicator
+    plate(tex(256,96,'#b9bec3','#1d1f22',(c)=>{c.font='800 30px Arial';c.fillText('AC-3  3 kW / 7 A',12,40);c.font='600 22px Arial';c.fillText('400 V    coil 24 V DC',12,78);}),w*0.86,0.0165,0,0.004,fr+0.0013);
+    /* coil terminals A1 (top) and A2 (bottom) on the front, spring-loaded */
+    [[1,'A1'],[-1,'A2']].forEach(([s,t])=>{hole(3.0*MM,3.0*MM,16*MM,s*(frH/2-0.004),fr+0.0001,0);hole(1.6*MM,3.0*MM,11.5*MM,s*(frH/2-0.004),fr+0.0001,0);
+      plate(tex(48,32,'#62676d','#eee',(c,W2)=>{c.font='700 22px Arial';c.textAlign='center';c.fillText(t,W2/2,24);}),0.007,0.0045,-14*MM,s*(frH/2-0.004),fr+0.0001);});
+    /* main terminals at both ends: round wire entry on the end face, release slot on the shoulder */
+    [-1,1].forEach(sd=>d.xs.forEach((x,i)=>{endHole(sd,x*MM,d.tz*MM,4.2*MM,4.2*MM);
+      hole(2.0*MM,4.2*MM,x*MM,sd*(h/2-0.0045),sh+0.0001,0);b(3.0*MM,1.0*MM,0.4*MM,mat.orange,x*MM,sd*(h/2-0.0012),sh+0.0002);
+      const lb=sd>0?`${2*i+1}/L${i+1}`:`${2*i+2}/T${i+1}`;
+      plate(tex(64,32,'#62676d','#eee',(c,W2)=>{c.font='700 20px Arial';c.textAlign='center';c.fillText(lb,W2/2,23);}),0.010,0.005,x*MM,sd*(h/2-0.0105),sh+0.0001);}));
+  }
+  /* rail clip at the back: spring latch slider at the bottom */
   b(w*0.5,0.008,0.004,mat.anod,0,-h/2+0.004,0.002);
-  /* terminals on both ends: funnel entries on the end face, orange release buttons on the shoulder */
-  [-1,1].forEach(sd=>d.xs.forEach(x=>{const fe=new THREE.Mesh(new THREE.PlaneGeometry(3.6*MM,3.6*MM),mat.hole);fe.position.set(x*MM,sd*(h/2+0.00005),TERM.z*MM);fe.rotation.set(sd*-PI/2,0,0);g.add(fe);
-    b(4.2*MM,5*MM,1.6*MM,mat.orange,x*MM,sd*(h/2-0.0055),sh+0.8*MM);}));
-  if(D==='mcb'){/* toggle handle across the three poles and a label */
-    b(0.046,0.012,0.012,mat.devDark,0,0.004,d.fr*MM+0.006,'toggle');
-    const t=canvasTex(256,96,(c,W,H)=>{c.fillStyle='#eceee9';c.fillRect(0,0,W,H);c.fillStyle='#222';c.font='800 44px Arial';c.fillText('C16',16,58);c.font='600 22px Arial';c.fillText('400V~  6kA',120,40);c.fillText('3P',120,72);});
-    const p=new THREE.Mesh(new THREE.PlaneGeometry(w*0.9,0.016),M(0xffffff,{map:t}));p.position.set(0,-0.014,d.fr*MM+0.0001);g.add(p);
-    [-18,0,18].forEach((x,i)=>{const t2=canvasTex(64,32,(c,W,H)=>{c.fillStyle='#eceee9';c.fillRect(0,0,W,H);c.fillStyle='#222';c.font='700 22px Arial';c.textAlign='center';c.fillText(String(2*i+2),W/2,24);});
-      const q=new THREE.Mesh(new THREE.PlaneGeometry(0.009,0.0045),M(0xffffff,{map:t2}));q.position.set(x*MM,-h/2+0.016,sh+0.0001);g.add(q);});}
-  else{/* contactor: coil terminals, indicator window, label */
-    b(w*0.92,0.012,0.006,mat.dev,0,0.016,d.fr*MM+0.003);
-    b(0.012,0.008,0.003,M(0x2a6e2a),0,-0.006,d.fr*MM+0.0015);
-    const t=canvasTex(256,96,(c,W,H)=>{c.fillStyle='#3b3e43';c.fillRect(0,0,W,H);c.fillStyle='#e8e8e8';c.font='800 34px Arial';c.fillText('AC-3  4kW',14,48);c.font='600 22px Arial';c.fillText('A1  24V DC  A2',14,82);});
-    const p=new THREE.Mesh(new THREE.PlaneGeometry(w*0.9,0.016),M(0xffffff,{map:t}));p.position.set(0,-0.019,d.fr*MM+0.0001);g.add(p);
-    [-13,0,13].forEach((x,i)=>{const t2=canvasTex(64,32,(c,W,H)=>{c.fillStyle='#3b3e43';c.fillRect(0,0,W,H);c.fillStyle='#eee';c.font='700 20px Arial';c.textAlign='center';c.fillText(`${2*i+1}/L${i+1}`,W/2,23);});
-      const q=new THREE.Mesh(new THREE.PlaneGeometry(0.011,0.0055),M(0xffffff,{map:t2}));q.position.set(x*MM,h/2-0.016,sh+0.0001);g.add(q);});}
-  g.traverse(o=>{if(o.isMesh&&o.geometry.type==='BoxGeometry'&&o.name==='device')o.userData.obst=D==='mcb'?'circuit breaker':'contactor';if(o.isMesh&&o.name==='device front')o.userData.obst=D==='mcb'?'circuit breaker':'contactor';});
+  g.traverse(o=>{if(o.isMesh&&(o.name==='device'||o.name==='device front'))o.userData.obst=D==='mcb'?'circuit breaker':'contactor';});
   return g;}
 /* electric screwdriver with a gripping block: origin at the block centre, axis along -z */
 function buildDriver(){const g=new THREE.Group();
@@ -1139,8 +1165,8 @@ const tagEl=document.getElementById('tags');
 function mkTag(t,cls){const d=document.createElement('div');d.className='tag'+(cls?' '+cls:'');d.textContent=t;tagEl.appendChild(d);return d;}
 const TAGS=[{t:'Robot A',cls:'a',p:()=>V(BASES.A.x,BASES.A.y-0.12,0.12)},{t:'Robot B',cls:'b',p:()=>V(BASES.B.x,BASES.B.y-0.12,0.12)},
   {t:'Handover guide',p:()=>V(RAIL.end-0.12,RAIL.y+0.03,RAIL.z+0.01)},{t:'Wire processing machine',p:()=>V(MACH_X+0.30,RAIL.y-0.33,0.40)},{t:'Cabinet, on its back',p:()=>V(-0.12,-CAB.H/2,CAB.foot+CAB.D)},
-  {t:'DIN rail nest',cls:'a',p:()=>V(NEST.rail.x-0.12,NEST.rail.y-0.03,NEST.rail.z)},{t:'Breaker',cls:'a',p:()=>V(NEST.mcb.x-0.05,NEST.mcb.y-0.06,0.05),hide:()=>comp.OS.mcb.placed&&t>comp.ev.obj.mcb[0].ta},
-  {t:'Contactor',cls:'b',p:()=>V(NEST.con.x+0.05,NEST.con.y-0.06,0.05),hide:()=>t>comp.ev.obj.con[0].ta},{t:'Screwdriver',cls:'b',p:()=>V(NEST.driver.x+0.03,NEST.driver.y+0.03,0.2),hide:()=>{const L=comp.ev.obj.driver;return L.length&&t>L[0].ta&&(L[0].tr==null||t<L[0].tr+1);}},
+  {t:'DIN rail nest',cls:'a',p:()=>V(NEST.rail.x-0.12,NEST.rail.y-0.03,NEST.rail.z)},{t:'Breaker',cls:'b',p:()=>V(NEST.mcb.x+0.05,NEST.mcb.y-0.06,0.05),hide:()=>comp.OS.mcb.placed&&t>comp.ev.obj.mcb[0].ta},
+  {t:'Contactor',cls:'a',p:()=>V(NEST.con.x-0.05,NEST.con.y-0.06,0.05),hide:()=>t>comp.ev.obj.con[0].ta},{t:'Screwdriver',cls:'b',p:()=>V(NEST.driver.x+0.03,NEST.driver.y+0.03,0.2),hide:()=>{const L=comp.ev.obj.driver;return L.length&&t>L[0].ta&&(L[0].tr==null||t<L[0].tr+1);}},
   {t:'Screw presenter',cls:'b',p:()=>V(NEST.screw.x+0.03,NEST.screw.y-0.03,0.06)}].map(o=>{o.el=mkTag(o.t,o.cls);return o;});
 
 window.__stage='starting the wrist camera views';
@@ -1236,7 +1262,7 @@ function drawSection(R){const g=sc.getContext('2d'),W=sc.width,H=sc.height;g.cle
   const ink=cssCol('--ink'),mute=cssCol('--mute'),green=cssCol('--green'),amber=cssCol('--amber');const k=W/44,ox=W*0.5,oy=H*0.42;
   const X=x=>ox+x*k,Y=z=>oy-z*k;   // x: insertion direction from the device end face, z across the opening
   const kw=wireOf(R,t),ds=depthAt(R,t,kw),d=ds?ds.d:-30,lat=ds?ds.lat:0,ez=ds&&ds.d>-6?ds.ez*clamp(1-ds.d/0.3,0,1):0;
-  const I=comp.ev.ins[R][kw];const D=R==='A'?'mcb':'con';
+  const I=comp.ev.ins[R][kw];const D=R==='A'?DA:DB;
   /* housing: funnel 3.6 mm narrowing to 2.0 mm over 2 mm, conductor channel, clamp spring, busbar */
   g.fillStyle=D==='mcb'?'#eceee9':'#5a5e64';g.strokeStyle=ink;g.lineWidth=1.5;
   g.beginPath();g.moveTo(X(0),Y(1.8));g.lineTo(X(2),Y(1.0));g.lineTo(X(14),Y(1.0));g.lineTo(X(14),Y(6));g.lineTo(X(0),Y(6));g.closePath();g.fill();g.stroke();
@@ -1247,7 +1273,7 @@ function drawSection(R){const g=sc.getContext('2d'),W=sc.width,H=sc.height;g.cle
   const tipZ=d>DEPTH.spring-0.6?-(pinD/2)-0.05:0.5;   // spring free end rests against the busbar until the pin pushes it down
   const zz=d>DEPTH.spring-0.6?-(pinD/2)+ez*0:0.95;
   g.strokeStyle=d>=DEPTH.seat-0.05?green:d>DEPTH.spring-0.6?amber:ink;g.lineWidth=3;g.beginPath();g.moveTo(X(4.0),Y(-2.2));g.lineTo(X(5.2),Y(-1.0));g.lineTo(X(7.6),Y(Math.min(zz,0.95)));g.stroke();
-  g.fillStyle=mute;g.font='600 20px Archivo,sans-serif';g.fillText(`${D==='mcb'?'breaker':'contactor'} terminal ${D==='mcb'?2*kw+2:2*kw+1}, wire ${kw+1} (${WIRE_NAME[kw]})`,X(-20),Y(7.6));
+  g.fillStyle=mute;g.font='600 20px Archivo,sans-serif';g.fillText(`${D==='mcb'?'breaker':'contactor'} terminal ${D==='con'?`${2*kw+2}/T${kw+1}`:2*kw+2}, wire ${kw+1} (${WIRE_NAME[kw]})`,X(-20),Y(7.6));
   g.fillText('funnel',X(-1.5),Y(-7.0));g.fillText('clamp spring',X(4),Y(-7.0)+22);g.fillText('busbar',X(5),Y(2.4)-6);
   /* ferrule: pin tip at depth d, collar behind it, wire behind the collar */
   const cx=x=>X(d-x),Z=z=>Y(z+ez);
@@ -1276,7 +1302,7 @@ function drawMap(){const g=mapC.getContext('2d'),W=mapC.width,H=mapC.height;g.cl
     g.fillStyle=D==='mcb'?'#333':'#eee';g.font='600 13px Archivo,sans-serif';g.textAlign='center';const [cx,cy]=P(p.x,p.y);g.fillText(D==='mcb'?'Q1':'K1',cx,cy+5);g.textAlign='left';});
   WIRES.forEach(Wr=>{const pts=wireAt(Wr.k,t);if(!pts)return;g.strokeStyle=WIRE_CSS[Wr.k];g.lineWidth=3;g.beginPath();pts.forEach((q,i)=>{const [x,y]=P(q.x,q.y);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();});
   ['mcb','con'].forEach(D=>{if(!comp.OS[D].placed)return;const placed=t>=(comp.ev.obj[D][0]&&comp.ev.obj[D][0].tr||1e9);if(!placed)return;
-    for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D,kk,false),[x,y]=P(C.o.x,C.o.y),R=D==='mcb'?'A':'B',I=comp.ev.ins[R][kk],ok=I&&I.clickT!=null&&t>=I.clickT;g.fillStyle=ok?WIRE_CSS[kk]:'#fff';g.strokeStyle=ink;g.beginPath();g.arc(x,y,4.5,0,7);g.fill();g.stroke();}});
+    for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D,kk,false),[x,y]=P(C.o.x,C.o.y),R=D===DA?'A':'B',I=comp.ev.ins[R][kk],ok=I&&I.clickT!=null&&t>=I.clickT;g.fillStyle=ok?WIRE_CSS[kk]:'#fff';g.strokeStyle=ink;g.beginPath();g.arc(x,y,4.5,0,7);g.fill();g.stroke();}});
   ['A','B'].forEach(R=>{const s=tcpAt(R,t),[x,y]=P(s.p.x,s.p.y);g.strokeStyle=R==='A'?'#e4002b':cssCol('--amber');g.lineWidth=2.5;g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.moveTo(x,y-7);g.lineTo(x,y+7);g.stroke();g.font='700 13px Archivo,sans-serif';g.fillStyle=g.strokeStyle;g.fillText(R,x+8,y-6);});
   g.fillStyle=mute;g.font='600 13px Archivo,sans-serif';g.fillText('cabinet top',W/2-34,b0-4>12?b0-4:14);}
 
@@ -1346,10 +1372,10 @@ function detOverlay(R,g2,W,H){const D=comp.ev.det.filter(d=>d.R===R&&t>=d.t0&&t<
   else if(/^end/.test(tg)){if(d.k>=NWIRE)return;const tip=tg==='endA'?tipA0(d.k):tipB0(d.k),u=tg==='endA'?V(-1,0,0):V(1,0,0);const pts=[];for(const s of [0,14,30])for(const dz of [-2,2])for(const dy of [-2,2])pts.push(tip.clone().addScaledVector(u,-s*MM).add(V(0,dy*MM,dz*MM)));
     const b=boxOf(pts);if(!b)return;g2.strokeStyle=blue;blink();g2.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);g2.globalAlpha=1;const ct=prj(tip);g2.fillStyle=blue;g2.beginPath();g2.arc(ct[0],ct[1],4,0,7);g2.fill();
     const e=EP.w[d.k].noise[tg];label(a<1?'searching…':`wire ${d.k+1}, ferrule ${R}: tip ±${Math.max(Math.abs(e[0]),Math.abs(e[1]),0.05).toFixed(2)} mm`,Math.max(8,Math.min(b[0],W-400)),Math.max(24,b[1]-6),blue);}
-  else if(/^term/.test(tg)){const D2=R==='A'?'mcb':'con';for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),c=Math.cos(C.yaw),s=Math.sin(C.yaw),yv=V(-s,c,0);const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).add(V(0,0,q*MM))));
+  else if(/^term/.test(tg)){const D2=R==='A'?DA:DB;for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),c=Math.cos(C.yaw),s=Math.sin(C.yaw),yv=V(-s,c,0);const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).add(V(0,0,q*MM))));
       if(!cs.every(p=>p[2]))continue;const tgt=kk===d.k;g2.strokeStyle=tgt?green:blue;g2.lineWidth=tgt?3:1.5;g2.globalAlpha=a<1&&!tgt?0.3+0.7*a:1;g2.beginPath();cs.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.closePath();g2.stroke();g2.globalAlpha=1;}
     const hd=comp.hand[R][d.k]||[0,0],e=EP.w[Math.min(d.k,NWIRE-1)].noise['term'+R];
-    if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='mcb'?2*d.k+2:2*d.k+1}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
+    if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='con'?`${2*d.k+2}/T${d.k+1}`:2*d.k+2}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
       label(`ferrule in hand: ${(comp.delta[R][d.k]||0).toFixed(2)} mm behind the jaws, ${(hd[0]+e[4]).toFixed(2)} / ${(hd[1]+e[5]).toFixed(2)} mm off axis`,12,50,blue);}
     else label(`wire ${d.k+1}: fitting the terminal face…`,12,26,blue);}}
 function render(){
