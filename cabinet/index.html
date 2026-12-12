@@ -387,6 +387,7 @@ const MARGIN=0.6;                                   // planned gap between nose 
 const DEPTH={spring:2.5, open:4.5, seat:8.0};       // push-in: pin meets the clamp spring, spring fully open, collar seated
 /* handover guide along +x behind the cabinet, outlet at the left end; the wire processing machine stands beyond its right end */
 const RAIL={front:-0.20, y:0.30, z:0.09, end:0.76, saddle:0.05};
+const LIPW=1.2, LIPH=4;                             // guide channel: wire centre may move +-LIPW sideways; side lips LIPH above the wire centre (mm)
 const L0=35, LIFT=12, TAIL=360;                     // tip A sticks out L0; presenter lift; outlet to tail tip when clamped (mm)
 const MACH_X=1.03;                                  // face of the wire processing machine (ejector nozzle), m
 const SLIDE=Math.round((MACH_X-RAIL.front)/MM)+40;   // eject stroke: tip A travels from inside the machine to the outlet (mm)
@@ -855,6 +856,8 @@ const RAILG=new THREE.Group();RAILG.position.set(0,RAIL.y,0);RAILG.rotation.z=-P
   box(0.03,L,0.03,mat.alu,0,yc,RAIL.z-0.03,RAILG,'feeder');
   for(let y=RAIL.front;y<=RAIL.end+1e-6;y+=RAIL.saddle)box(0.016,0.003,0.016,mat.saddle,0,y+0.0015,RAIL.z-0.0024-0.008+0.0009,RAILG,'feeder');
   [RAIL.front+0.04,RAIL.end-0.04].forEach(y=>{box(0.02,0.02,RAIL.z-0.03,mat.aluDark,0,y,(RAIL.z-0.03)/2,RAILG,'feeder');box(0.09,0.06,0.006,mat.aluDark,0,y,0.003,RAILG,'feeder');});
+  /* side lips of the guide channel, open at the tail presenter */
+  {const o=(WIRE.d/2+LIPW+0.6)*MM,zt=RAIL.z+LIPH*MM,zb=RAIL.z-0.004;[[RAIL.front,PRES_X-0.016],[PRES_X+0.016,RAIL.end]].forEach(([a,b])=>[-1,1].forEach(sx=>box(0.0012,b-a,zt-zb,mat.alu,sx*(o+0.0006),(a+b)/2,(zt+zb)/2,RAILG,'feeder lip')));}
   const car=new THREE.Group();car.position.set(0,PRES_X,RAIL.z);RAILG.add(car);FEED.car=car;
   const mv=m=>{m.userData.moving=true;return m;};
   mv(box(0.004,0.004,0.026,mat.alu,0,0,-0.017,car,'feeder presenter'));
@@ -980,7 +983,8 @@ function simulateWire(k,others){
           const c=v-Math.sign(v)*HW;P[i]-=c*cx.x;P[i+1]-=c*cx.y;P[i+2]-=c*cx.z;}}
       if(it%4===3){for(let j=0;j<n;j++){if(!inv[j])continue;const i=3*j;
         if(P[i+2]<r){P[i+2]=r;Q[i]+=(P[i]-Q[i])*0.6;Q[i+1]+=(P[i+1]-Q[i+1])*0.6;}
-        if(!inRail&&Math.abs(P[i+1]-RAIL.y)<0.008&&P[i]>RAIL.front&&P[i]<RAIL.end&&P[i+2]<RAIL.z&&P[i+2]>RAIL.z-0.03)P[i+2]=RAIL.z;
+        /* the guide is a channel with side lips: a node inside it can only leave upwards, over the lips */
+        if(!inRail&&P[i]>RAIL.front&&P[i]<RAIL.end+0.02&&Math.abs(P[i+1]-RAIL.y)<0.014&&P[i+2]<RAIL.z+LIPH*MM&&P[i+2]>RAIL.z-0.04){const hw=LIPW*MM;if(Math.abs(P[i+1]-RAIL.y)>hw){P[i+1]=RAIL.y+clamp(P[i+1]-RAIL.y,-hw,hw);Q[i+1]=P[i+1];}if(P[i+2]<RAIL.z){P[i+2]=RAIL.z;Q[i+2]=P[i+2];}}
         const cell=BOXGRID.get(bkey(Math.floor(P[i]/BG),Math.floor(P[i+1]/BG),Math.floor(P[i+2]/BG)));
         if(cell)for(const B of cell){const x=P[i],y=P[i+1],z=P[i+2];if(x>B.min.x-r&&x<B.max.x+r&&y>B.min.y-r&&y<B.max.y+r&&z>B.min.z-r&&z<B.max.z+r){
           const pen=[x-(B.min.x-r),B.max.x+r-x,y-(B.min.y-r),B.max.y+r-y,z-(B.min.z-r),B.max.z+r-z];let m=0;for(let q=1;q<6;q++)if(pen[q]<pen[m])m=q;
@@ -1174,7 +1178,7 @@ function load(P){EP=episode(P.seed);
   ONAMES.forEach(n=>{const g=OBJG[n];g.matrix.copy(comp.OS[n].M);g.matrixWorldNeedsUpdate=true;});
   [0,1].forEach(j=>holeMk[j].position.set(holePos(j,false).x,holePos(j,false).y,ZPL+0.00005));
   scene.updateMatrixWorld(true);
-  OBST_AABB=[];scene.traverse(o=>{if(!o.isMesh||!o.userData.obst)return;const n=o.userData.obst;if(n==='table'||/^base plate/.test(n)||/presenter/.test(n))return;
+  OBST_AABB=[];scene.traverse(o=>{if(!o.isMesh||!o.userData.obst)return;const n=o.userData.obst;if(n==='table'||/^base plate/.test(n)||/presenter|feeder lip/.test(n))return;
     if(n==='feeder'&&!(o.geometry.parameters&&o.geometry.parameters.depth>0.1))return;const B=new THREE.Box3().setFromObject(o);
     if(n==='cabinet wall'){/* thin sheet: the wire's proxy is 25 mm thick, outward, so it cannot slip through */const c=B.getCenter(V(0,0,0));if(B.max.x-B.min.x<0.003){if(c.x<0)B.min.x-=0.025;else B.max.x+=0.025;}else{if(c.y<0)B.min.y-=0.025;else B.max.y+=0.025;}}
     OBST_AABB.push(B);});
