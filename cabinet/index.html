@@ -305,25 +305,18 @@ function wireGroup(k){const S=[],grp=`Wire ${k+1}`,first=k===0,add=o=>S.push(Obj
   add({rob:"B", id:`highB${k}`, phase:"Pick the wire", name:"Lift the tail high, so the wire hangs clear of the cabinet", act:"move", ref:"endB", p:[0,-40,330], dur:1.4});
   add({rob:"B", id:`holdB${k}`, phase:"Insert ferrule A", name:"Carry the end over the cabinet to the front right", act:"move", ref:"holdB", p:[0,0,0], dur:2.4, cam:"both"});
   add({rob:"A", wait:`highB${k}`, phase:"Insert ferrule A", name:"Carry ferrule A high over the contactor", act:"move", what:"tip", ref:"termA", p:[-70,0,250], dur:2.4});
-  add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before contactor terminal ${2*k+2}/T${k+1}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
+  add({rob:"A", wait:`holdB${k}`, phase:"Insert ferrule A", name:`Ferrule A 25 mm before contactor terminal ${2*k+1}/L${k+1}`, act:"move", what:"tip", ref:"termA", p:[-25,0,30], dur:1.8});
   add({rob:"A", phase:"Insert ferrule A", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termA", dur:1.2, cam:"insA"});
   add({rob:"A", phase:"Insert ferrule A", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termA", p:[-3,0,0], dur:1.1});
   add({rob:"A", phase:"Insert ferrule A", name:"Touch, spiral search, push until seated", act:"insert", search:"spiral", maxN:20, dur:1.8});
   add({rob:"A", phase:"Insert ferrule A", name:"Pull test, 10 N", act:"pulltest", N:10, dur:0.9});
   add({rob:"A", id:`insA${k}`, phase:"Insert ferrule A", name:"Open to 4 mm: the wire now runs free between the jaws", act:"grip", width:4, dur:0.4});
-  add({rob:"A", id:`aD1${k}`, phase:"Lay the wire", name:"Slide back along the wire, over the finger tips and down into the lower duct", act:"trace", ref:"D1", back:"T1", depth:7, over:true, dur:1.8, cam:"route"});
-  add({rob:"B", wait:`insA${k}`, id:`bC1${k}`, phase:"Lay the wire", name:"Hold the end high above the lower duct", act:"lead", ref:"L1", from:"D1", slack:0, dur:1.8});
-  add({rob:"A", wait:`bC1${k}`, id:`aL1${k}`, phase:"Lay the wire", name:"Run along the lower duct, the wire slides through the fingers", act:"trace", ref:"L1", back:"D1", depth:7, dur:1.4});
-  add({rob:"B", wait:`bC1${k}`, id:`bV1${k}`, phase:"Lay the wire", name:"Hold the end above the lower right corner", act:"lead", ref:"C1", from:"L1", slack:0, dur:1.4});
-  add({rob:"A", wait:`bV1${k}`, id:`aC1${k}`, phase:"Lay the wire", name:"Into the lower right corner, start leaning the hand away from the wall", act:"trace", ref:"C1", back:"L1", depth:4, tilt:12, dur:1.2});
-  add({rob:"B", wait:`bV1${k}`, id:`bC2${k}`, phase:"Lay the wire", name:"Hold the end above the right duct", act:"lead", ref:"V1", from:"C1", slack:0, dur:1.2});
-  add({rob:"A", wait:`bC2${k}`, id:`aV1${k}`, phase:"Lay the wire", name:"Turn and run up the right duct, hand leaned away from the cabinet wall", act:"trace", ref:"V1", p:[0,-30,0], back:"C1", depth:3, tilt:17, dur:1.3});
-  add({rob:"B", wait:`bC2${k}`, id:`bC2b${k}`, phase:"Lay the wire", name:"Keep the free wire straight above the right duct", act:"lead", ref:"C2", p:[0,15,0], from:"V1", slack:0, dur:1.3});
-  add({rob:"A", wait:`bC2b${k}`, phase:"Lay the wire", name:"Open to 8 mm, the wire is free", act:"grip", width:8, dur:0.3});
-  add({rob:"A", id:`aOut${k}`, phase:"Lay the wire", name:"Lift off, inward and out of robot B's way", act:"rel", p:[-40,0,70], dur:0.7});
+  add({rob:"A", id:`aD1${k}`, phase:"Lay the wire", name:"Slide back along the wire, over the finger tips and down into the upper duct", act:"trace", ref:"D1", back:"T1", depth:7, over:true, dur:1.8, cam:"route"});
+  add({rob:"B", wait:`insA${k}`, id:`bL1${k}`, phase:"Lay the wire", name:"Hold the end high above the breaker, the wire straight up from the duct", act:"lead", ref:"D2", from:"D1", slack:0, dur:1.8});
+  add({rob:"A", wait:`bL1${k}`, phase:"Lay the wire", name:"Open to 8 mm, the wire is free", act:"grip", width:8, dur:0.3});
+  add({rob:"A", id:`aOut${k}`, phase:"Lay the wire", name:"Lift off, out of robot B's way", act:"rel", p:[-40,0,70], dur:0.7});
   add({rob:"A", phase:"Lay the wire", name:"Back to home", act:"home", dur:1.8});
-  add({rob:"B", wait:`aOut${k}`, phase:"Lay the wire", name:"Lower the end over the corner: the wire drops into the right duct", act:"lead", lay:true, ref:"C2", from:"V1", slack:15, dur:1.3});
-  add({rob:"B", phase:"Lay the wire", name:"Carry the end along the upper duct to the contactor, the wire drops in", act:"lead", lay:true, ref:"D2", from:"C2", slack:15, dur:1.8});
+  add({rob:"B", wait:`aOut${k}`, phase:"Lay the wire", name:"Carry the end along the upper duct to the breaker, the wire drops in", act:"lead", lay:true, ref:"D2", from:"D1", slack:15, dur:1.8});
   add({rob:"B", wait:`aOut${k}`, phase:"Insert ferrule B", name:`Ferrule B 25 mm before breaker push-in terminal ${2*k+2}`, act:"move", what:"tip", ref:"termB", p:[-25,0,30], dur:2.2, cam:"insB"});
   add({rob:"B", phase:"Insert ferrule B", name:"Locate the terminal and the ferrule in hand", act:"detect", target:"termB", dur:1.2});
   add({rob:"B", phase:"Insert ferrule B", name:"Align, tip 3 mm before the funnel", act:"move", what:"tip", ref:"termB", p:[-3,0,0], dur:1.1});
@@ -337,7 +330,7 @@ const DEFAULT = {
   steps: [].concat(railGroup(),devGroup(),...[...Array(NWIRE)].map((_,k)=>wireGroup(k)),[
     {group:"Done", rob:"A", sync:true, phase:"Done", name:"Back to home", act:"home", dur:2.0, cam:"done"},
     {group:"Done", rob:"B", phase:"Done", name:"Back to home", act:"home", dur:2.0},
-    {group:"Done", rob:"B", phase:"Done", name:"Three phases wired, contactor to breaker", act:"hold", dur:2.0}])
+    {group:"Done", rob:"B", phase:"Done", name:"Three phases wired, breaker to contactor", act:"hold", dur:2.0}])
 };
 /* spiral search at the push-in funnel */
 const SEARCH={capture:0.5, pitch:0.2, rps:2.5, rmax:1.5, wiggle:1.0, hz:4, approach:0.35, settle:0.2, touchN:2.0};
@@ -348,10 +341,10 @@ const PHASE_TEXT = {
   "Pick the devices":"Both robots fetch a device from the nests in front of the cabinet: robot A a 3-pole contactor (3RT2015-2 type, size S00, spring-loaded terminals), robot B a 3-pole circuit breaker (SX203-C16 type, push-in terminals). Each camera locates its device, and the fingers close on its sides. Robot B first puts the screwdriver back.",
   "Snap onto the rail":"Each device goes onto the rail the way an electrician does it: tipped 12° so the hook on its back catches the top lip of the rail, then tipped down until the spring latch snaps behind the bottom lip, at about 30 N. Robot A goes first with the contactor; robot B snaps the breaker on to its right.",
   "Pick the wire":"The wire processing machine beside the table cuts the next wire from the list, strips both ends, crimps a ferrule on each and prints the marker, then ejects it into the handover guide. It starts on the next wire as soon as robot B has lifted the tail out, so it is ready long before the robots come back. Robot A locates ferrule A, grips the wire right behind the collar and pulls it out to the left. Robot A stops when ferrule B reaches the grasp window, where the lips of the guide are open; robot B locates it and grips it the same way. The guide has no moving parts.",
-  "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a bottom terminal of the contactor (2/T1, 4/T2 or 6/T3), measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the spring-loaded terminal; with a ferrule it goes in without opening the spring with a tool. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
-  "Lay the wire":"Now the wire goes through the ducts: down into the lower duct, right to the corner, up the right duct and into the upper duct. Robot A opens its fingers to 4 mm and runs back along the wire, so the wire slides through the slot between the jaws and is drawn down into the duct as the hand passes. Robot B keeps the free end ahead of A, with the length still to be laid running straight up to its hand, so nothing sags over a duct wall. In the right duct A leans its hand away from the cabinet wall. When A has left, B lowers the end over the upper right corner and carries it along the upper duct, and the last stretch drops in.",
+  "Insert ferrule A":"Robot B holds its end high on the right, so the wire hangs free. Robot A brings ferrule A in front of a top terminal of the contactor (1/L1, 3/L2 or 5/L3), measures the terminal and the ferrule in its fingers with the wrist camera and pushes the ferrule into the spring-loaded terminal; with a ferrule it goes in without opening the spring with a tool. The force rises to about 14 N when the clamp spring opens and the push stops at 20 N when the collar seats. A 10 N pull test proves the spring holds.",
+  "Lay the wire":"Both devices have their push-in or spring terminals on top, so the whole wire lies in the upper duct. Robot A opens its fingers to 4 mm and runs back along the wire, so the wire slides through the slot between the jaws and is drawn down into the duct as the hand passes. Meanwhile robot B holds the free end high above the breaker, so the wire runs straight up from the duct and nothing sags over a duct wall. When A has left, B lowers the end along the upper duct to the breaker and the rest of the wire drops in.",
   "Insert ferrule B":"Robot B brings ferrule B out of the upper duct between two fingers to a push-in terminal on top of the breaker (2, 4 or 6), measures terminal and ferrule and pushes it in the same way. Then both robots go back for the next wire.",
-  "Done":"The contactor terminals 2/T1, 4/T2 and 6/T3 are wired to the breaker push-in terminals 2, 4 and 6: brown, black and grey, each through the lower, right and upper ducts. The breaker's bottom screw terminals stay free for the busbar. The rail is screwed down at both ends and both devices sit on the rail."
+  "Done":"The breaker push-in outputs 2, 4 and 6 feed the contactor inputs 1/L1, 3/L2 and 5/L3: brown, black and grey, all laid in the upper duct. The breaker's bottom screw terminals stay free for the busbar, the contactor's bottom terminals for the motor."
 };
 /* camera shots: mm in the frame of a named feature (world axes, origin at the feature) */
 const SHOTS = {
@@ -367,7 +360,7 @@ const SHOTS = {
   pull:{ref:"cell", pos:[-600,-900,800], tgt:[-80,120,150]},
   graspB:{ref:"tipB", pos:[230,-250,230], tgt:[0,0,40]},
   both:{ref:"cab", pos:[-250,-700,650], tgt:[0,0,60]},
-  insA:{ref:"termA", pos:[-110,-120,100], tgt:[0,0,0]},
+  insA:{ref:"termA", pos:[-110,120,100], tgt:[0,0,0]},
   route:{ref:"cab", pos:[300,-520,620], tgt:[60,0,20]},
   insB:{ref:"termB", pos:[125,60,170], tgt:[0,-10,0]},
   done:{ref:"cab", pos:[-300,-560,620], tgt:[0,0,30]}
@@ -394,7 +387,7 @@ const LIP=7.5;                                      // device back (rail lip top
    screw terminals 1/3/5 at the bottom for the busbar. Siemens SIRIUS 3RT2015-2 (size S00, spring-loaded): 45 W x 70 H x 73 D,
    main terminals 2/T1-6/T3 at the bottom, 1/L1-5/L3 at the top. Dimensions from the datasheets; the shape is drawn from product photos. */
 const DEV={mcb:{w:52.5,h:88,sh:44,fr:69,frH:45,x:0.075,grip:56,side:1,xs:[-17.5,0,17.5],tz:30,open:70,close:52.5},
-           con:{w:45,h:70,sh:50,fr:73,frH:43,x:-0.060,grip:62,side:-1,xs:[-11.5,0,11.5],tz:38,open:62,close:45}};
+           con:{w:45,h:70,sh:50,fr:73,frH:43,x:-0.060,grip:62,side:1,xs:[-11.5,0,11.5],tz:38,open:62,close:45}};
 const DA='con', DB='mcb';                           // robot A wires the contactor (left), robot B the breaker (right)
 const FER={L:14,pin:8,pinD:1.7,colD:3.8};
 const WIRE={d:3.0,seg:6,sGrip:17.6};                // sGrip: grip centre to ferrule tip (collar 14 mm, 0.6 mm gap, half a 6 mm nose)
@@ -405,7 +398,7 @@ const DEPTH={spring:2.5, open:4.5, seat:8.0};       // push-in: pin meets the cl
 /* handover guide along +x behind the cabinet, outlet at the left end; the wire processing machine stands beyond its right end */
 const RAIL={front:-0.20, y:0.30, z:0.09, end:0.76, saddle:0.05};
 const LIPW=1.2, LIPH=4;                             // guide channel: wire centre may move +-LIPW sideways; side lips LIPH above the wire centre (mm)
-const L0=35, LIFT=0, TAIL=360;                       // tip A sticks out L0; presenter lift; outlet to tail tip when clamped (mm)
+const L0=35, LIFT=0, TAIL=200;                       // tip A sticks out L0; presenter lift; outlet to tail tip when clamped (mm)
 const MACH_X=1.03;                                  // face of the wire processing machine (ejector nozzle), m
 const SLIDE=Math.round((MACH_X-RAIL.front)/MM)+40;   // eject stroke: tip A travels from inside the machine to the outlet (mm)
 const MACH_CLIP=new THREE.Plane(new THREE.Vector3(-1,0,0),MACH_X);   // wire inside the machine is hidden
@@ -415,17 +408,18 @@ const DRIVE_X=RAIL.front+0.56, PRES_X=RAIL.front+TAIL*MM-0.011;
 const NEST={rail:V(-0.20,-0.33,0.04), con:V(-0.50,-0.30,0.03), mcb:V(0.50,-0.30,0.03), driver:V(0.30,0.21,0.235), screw:V(0.22,-0.33,0.07)};
 const BITLEN=0.205;                                 // grip centre to bit tip along the tool axis
 const SCREW={len:8, head:3.5, headD:9.5};
-const HOLDB=V(0.22,-0.14,0.42);
+const HOLDB=V(0.10,0.12,0.30);
 
 /* ================= ROUTE OF EACH WIRE (cabinet = world, no yaw) ================= */
 const ZDT=ZPL+DUCT.h, ZMID=ZPL+0.012, DZ=D=>ZPL+(LIP+DEV[D].tz)*MM;
 function termNom(D,k){const d=DEV[D];return V(d.x+d.xs[k]*MM,d.side*d.h/2*MM,DZ(D));}
 function routeNom(k){const a=termNom(DA,k),b=termNom(DB,k);
-  return {T1:a,D1:V(a.x,-0.10,ZMID),L1:V(0.05,-0.10,ZMID),C1:V(0.175,-0.10,ZMID),V1:V(0.175,0,ZMID),C2:V(0.175,0.10,ZMID),D2:V(b.x,0.10,ZMID),T2:b};}
+  const at=f=>V(a.x+(b.x-a.x)*f,0.10,ZMID);   // push-in variant: the whole run lies in the upper duct
+  return {T1:a,D1:V(a.x,0.10,ZMID),L1:at(0.45),C1:at(0.6),V1:at(0.75),C2:at(0.9),D2:V(b.x,0.10,ZMID),T2:b};}
 const RKEYS=['T1','D1','L1','C1','V1','C2','D2','T2'];
 const ROUTE=[...Array(NWIRE)].map((_,k)=>{const R=routeNom(k),s={T1:0};let acc=0;for(let i=1;i<RKEYS.length;i++){acc+=R[RKEYS[i]].distanceTo(R[RKEYS[i-1]]);s[RKEYS[i]]=acc;}return {P:R,s};});
 const WL=ROUTE.map(r=>Math.round((r.s.T2+0.028+0.030)/MM));     // wire length tip to tip (mm): route plus both ferrules plus 30 mm slack
-const RYAW={T1:0,D1:0,L1:0,C1:PI/4,V1:PI/2,C2:3*PI/4,D2:0,T2:0};
+const RYAW={T1:0,D1:0,L1:0,C1:0,V1:0,C2:0,D2:0,T2:0};
 
 /* ================= RANDOMISATION ================= */
 function rng(seed){let s=(seed*7919+13)%2147483647||1;return ()=>(s=s*16807%2147483647)/2147483647;}
@@ -1273,7 +1267,7 @@ function drawSection(R){const g=sc.getContext('2d'),W=sc.width,H=sc.height;g.cle
   const tipZ=d>DEPTH.spring-0.6?-(pinD/2)-0.05:0.5;   // spring free end rests against the busbar until the pin pushes it down
   const zz=d>DEPTH.spring-0.6?-(pinD/2)+ez*0:0.95;
   g.strokeStyle=d>=DEPTH.seat-0.05?green:d>DEPTH.spring-0.6?amber:ink;g.lineWidth=3;g.beginPath();g.moveTo(X(4.0),Y(-2.2));g.lineTo(X(5.2),Y(-1.0));g.lineTo(X(7.6),Y(Math.min(zz,0.95)));g.stroke();
-  g.fillStyle=mute;g.font='600 20px Archivo,sans-serif';g.fillText(`${D==='mcb'?'breaker':'contactor'} terminal ${D==='con'?`${2*kw+2}/T${kw+1}`:2*kw+2}, wire ${kw+1} (${WIRE_NAME[kw]})`,X(-20),Y(7.6));
+  g.fillStyle=mute;g.font='600 20px Archivo,sans-serif';g.fillText(`${D==='mcb'?'breaker':'contactor'} terminal ${D==='con'?`${2*kw+1}/L${kw+1}`:2*kw+2}, wire ${kw+1} (${WIRE_NAME[kw]})`,X(-20),Y(7.6));
   g.fillText('funnel',X(-1.5),Y(-7.0));g.fillText('clamp spring',X(4),Y(-7.0)+22);g.fillText('busbar',X(5),Y(2.4)-6);
   /* ferrule: pin tip at depth d, collar behind it, wire behind the collar */
   const cx=x=>X(d-x),Z=z=>Y(z+ez);
@@ -1375,7 +1369,7 @@ function detOverlay(R,g2,W,H){const D=comp.ev.det.filter(d=>d.R===R&&t>=d.t0&&t<
   else if(/^term/.test(tg)){const D2=R==='A'?DA:DB;for(let kk=0;kk<NWIRE;kk++){const C=comp.termW(D2,kk,false),c=Math.cos(C.yaw),s=Math.sin(C.yaw),yv=V(-s,c,0);const cs=[[-1.8,-1.8],[1.8,-1.8],[1.8,1.8],[-1.8,1.8]].map(([p,q])=>prj(C.o.clone().addScaledVector(yv,p*MM).add(V(0,0,q*MM))));
       if(!cs.every(p=>p[2]))continue;const tgt=kk===d.k;g2.strokeStyle=tgt?green:blue;g2.lineWidth=tgt?3:1.5;g2.globalAlpha=a<1&&!tgt?0.3+0.7*a:1;g2.beginPath();cs.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.closePath();g2.stroke();g2.globalAlpha=1;}
     const hd=comp.hand[R][d.k]||[0,0],e=EP.w[Math.min(d.k,NWIRE-1)].noise['term'+R];
-    if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='con'?`${2*d.k+2}/T${d.k+1}`:2*d.k+2}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
+    if(a>=1){label(`${D2==='mcb'?'breaker':'contactor'} terminal ${D2==='con'?`${2*d.k+1}/L${d.k+1}`:2*d.k+2}: ±${Math.max(Math.abs(e[0]),Math.abs(e[1])).toFixed(2)} mm`,12,26,green);
       label(`ferrule in hand: ${(comp.delta[R][d.k]||0).toFixed(2)} mm behind the jaws, ${(hd[0]+e[4]).toFixed(2)} / ${(hd[1]+e[5]).toFixed(2)} mm off axis`,12,50,blue);}
     else label(`wire ${d.k+1}: fitting the terminal face…`,12,26,blue);}}
 function render(){
