@@ -799,8 +799,8 @@ function buildRail(){const g=new THREE.Group();const L=RAILD.L,sh=new THREE.Shap
   const G=new THREE.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false});
   G.applyMatrix4(new THREE.Matrix4().set(0,0,1,-L/2, 1,0,0,0, 0,1,0,0, 0,0,0,1));   // extrusion along x, profile across y and up z
   const m=new THREE.Mesh(G,mat.rail);m.castShadow=m.receiveShadow=true;m.name='DIN rail';g.add(m);
-  /* slots 5.2 x 15 on 25 mm pitch */
-  for(let x=-L/2+0.0125;x<L/2-0.005;x+=0.025){const s=new THREE.Mesh(new THREE.PlaneGeometry(0.015,0.0052),mat.hole);s.position.set(x,0,0.00102);g.add(s);}
+  /* slots 5.2 x 15 on 25 mm pitch, symmetric about the rail centre (12 slots at +-12.5 ... +-137.5 mm), so each screw hole at +-135 mm lies inside a slot */
+  for(let k=-6;k<6;k++){const x=(k+0.5)*0.025;const s=new THREE.Mesh(new THREE.PlaneGeometry(0.015,0.0052),mat.hole);s.position.set(x,0,0.00102);g.add(s);}
   /* collision proxy */
   const pr=box(L,0.035,0.0075,mat.rail,0,0,0.00375,g,'DIN rail');pr.visible=false;
   return g;}
